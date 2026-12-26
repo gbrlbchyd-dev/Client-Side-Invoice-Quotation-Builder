@@ -11,6 +11,7 @@ const emit = defineEmits<{
   openClients: [];
   openBackup: [];
   clearBlank: [];
+  convertToInvoice: [];
 }>();
 
 const documentStore = useDocumentStore();
@@ -59,6 +60,20 @@ const uiStore = useUiStore();
 
       <button type="button" class="btn-ghost" @click="emit('openBackup')">
         Backup
+      </button>
+
+      <button
+        v-if="documentStore.activeDocument.mode === 'quotation'"
+        type="button"
+        class="btn-secondary text-xs font-semibold"
+        style="
+          color: var(--brand-accent);
+          border-color: color-mix(in srgb, var(--brand-accent) 45%, transparent);
+          background-color: var(--brand-accent-soft);
+        "
+        @click="emit('convertToInvoice')"
+      >
+        Convert to Invoice
       </button>
 
       <button
