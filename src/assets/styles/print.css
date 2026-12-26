@@ -1,0 +1,176 @@
+/*
+ * ISO 216 (A4) & US Letter Print Stylesheet
+ * Primary export engine: crisp vector text, exact colors, repeating table headers,
+ * and pagination safeguards against split rows or orphaned totals.
+ */
+
+/* Default page geometry; dynamically updated before window.print() by pdfExport.ts */
+@page {
+  size: A4 portrait;
+  margin: 12mm;
+}
+
+/* Dynamic accessible contrast for document accent bands on screen and print */
+.doc-accent-band {
+  background-color: var(--doc-accent, #0f766e);
+  color: var(--doc-accent-ink, #ffffff);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+@supports (color: color(from red xyz x y z)) and (opacity: sign(1)) {
+  .doc-accent-band {
+    --wcag-y-threshold: 0.17913;
+    --y: max(0, sign(var(--wcag-y-threshold) - y));
+    color: color(from var(--doc-accent, #0f766e) xyz calc(var(--y) * 0.9505) var(--y) calc(var(--y) * 1.089));
+  }
+}
+
+@supports (color: contrast-color(red)) {
+  .doc-accent-band {
+    color: contrast-color(var(--doc-accent, #0f766e));
+  }
+}
+
+.doc-accent-text {
+  color: var(--doc-accent, #0f766e);
+}
+
+.doc-accent-border {
+  border-color: var(--doc-accent, #0f766e);
+}
+
+.doc-table thead {
+  display: table-header-group;
+}
+
+.doc-table tfoot {
+  display: table-row-group;
+}
+
+.doc-table tr,
+.print-avoid-break,
+.totals-keep-together,
+.payment-keep-together {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.print-heading {
+  break-after: avoid;
+  page-break-after: avoid;
+}
+
+.doc-sheet-frame {
+  width: 100%;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+}
+
+.doc-sheet-frame[data-paper="A4"] {
+  max-width: 210mm;
+  min-height: 297mm;
+}
+
+.doc-sheet-frame[data-paper="LETTER"] {
+  max-width: 8.5in;
+  min-height: 11in;
+}
+
+@media print {
+  :root,
+  html,
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    color-scheme: only light !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    min-height: 0 !important;
+    height: auto !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .no-print,
+  header.app-chrome,
+  nav.app-chrome,
+  [role="tablist"],
+  [role="region"][aria-label="Notifications"],
+  #workspace-panel-edit {
+    display: none !important;
+  }
+
+  main.workspace-main {
+    display: block !important;
+    max-width: none !important;
+    width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  #workspace-panel-preview {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .preview-stage {
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+  }
+
+  .preview-zoom-wrapper {
+    transform: none !important;
+    zoom: 1 !important;
+    width: 100% !important;
+  }
+
+  .paper-sheet,
+  .doc-sheet-frame {
+    width: 100% !important;
+    max-width: none !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  .doc-sheet-inner {
+    padding: 0 !important;
+  }
+
+  .doc-sheet-inner--accent-pad {
+    padding-inline: 0 !important;
+  }
+
+  /* Keep the totals summary coupled with its preceding footer context where possible */
+  .totals-keep-together {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  .doc-table thead {
+    display: table-header-group !important;
+  }
+
+  .doc-table tr {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  /* Allow long invoices to flow naturally across multiple sheets */
+  a[href]::after {
+    content: none !important;
+  }
+}

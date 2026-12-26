@@ -7,6 +7,7 @@ import DocumentMetaSection from './DocumentMetaSection.vue';
 import LineItemsSection from './LineItemsSection.vue';
 import PaymentDetailsSection from './PaymentDetailsSection.vue';
 import TaxDiscountNotesSection from './TaxDiscountNotesSection.vue';
+import TemplateCustomizer from './TemplateCustomizer.vue';
 
 const emit = defineEmits<{
   openClients: [];
@@ -32,5 +33,6 @@ const { liveAnnouncement } = useAccessibleValidation(formRef);
     <LineItemsSection />
     <TaxDiscountNotesSection />
     <PaymentDetailsSection />
+    <TemplateCustomizer />
   </form>
 </template>
