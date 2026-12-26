@@ -122,7 +122,7 @@ function variantBorderColor(variant: ToastMessage['variant']): string {
 
 watch(
   () => uiStore.toasts.map((t) => t.id).join('|'),
-  async (newKey, oldKey) => {
+  async (_newKey, oldKey) => {
     const oldSet = new Set((oldKey ?? '').split('|').filter(Boolean));
     for (const toast of uiStore.toasts) {
       if (!oldSet.has(toast.id)) {
