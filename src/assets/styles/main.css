@@ -416,3 +416,95 @@
   white-space: nowrap;
   border-width: 0;
 }
+
+/* Native <dialog> modals & side drawers (display scoped to [open]!) */
+html:has(dialog:modal) {
+  overflow: hidden;
+}
+
+dialog.app-dialog {
+  padding: 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.875rem;
+  background-color: var(--surface-panel);
+  color: var(--text-primary);
+  box-shadow: 0 24px 48px -12px rgb(15 23 42 / 0.35);
+  max-width: min(36rem, calc(100vw - 1.5rem));
+  width: 100%;
+  max-height: calc(100dvh - 2rem);
+  overflow: hidden;
+}
+
+dialog.app-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+dialog.app-dialog--drawer {
+  margin: 0 0 0 auto;
+  max-width: min(32rem, 100vw);
+  height: 100dvh;
+  max-height: 100dvh;
+  border-radius: 0.875rem 0 0 0.875rem;
+  border-right: none;
+  border-top: none;
+  border-bottom: none;
+}
+
+@media (max-width: 639px) {
+  dialog.app-dialog--drawer {
+    border-radius: 0;
+    border-left: none;
+  }
+}
+
+dialog.app-dialog::backdrop {
+  background-color: rgb(9 15 28 / 0.55);
+  backdrop-filter: blur(2px);
+}
+
+/* Top Layer popover="manual" persistent/undo toast notifications */
+.toast-popover {
+  margin: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.75rem;
+  background-color: var(--surface-panel);
+  color: var(--text-primary);
+  box-shadow: 0 12px 28px -6px rgb(15 23 42 / 0.28);
+  padding: 0;
+  max-width: min(24rem, calc(100vw - 2rem));
+  width: calc(100vw - 2rem);
+  position: fixed;
+  inset: auto 1rem 1rem auto;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 160ms ease, transform 160ms ease, overlay 160ms, display 160ms;
+  transition-behavior: allow-discrete;
+}
+
+.toast-popover:is(:popover-open, .\:popover-open) {
+  display: block;
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@starting-style {
+  .toast-popover:is(:popover-open, .\:popover-open) {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@supports not selector(:popover-open) {
+  .toast-popover:not(.\:popover-open) {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast-popover {
+    transition: none;
+    transform: none;
+  }
+}
+
