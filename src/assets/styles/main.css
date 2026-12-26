@@ -1,0 +1,121 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
+    monospace;
+}
+
+/*
+ * Semantic design tokens remain unregistered so light-dark() stays live across
+ * subtree color-scheme overrides (e.g. .paper-sheet forced to light mode).
+ */
+:root {
+  color-scheme: light dark;
+
+  --surface-canvas-light: #f1f5f9;
+  --surface-canvas-dark: #0b1120;
+  --surface-panel-light: #ffffff;
+  --surface-panel-dark: #111827;
+  --surface-elevated-light: #f8fafc;
+  --surface-elevated-dark: #1e293b;
+
+  --border-subtle-light: #cbd5e1;
+  --border-subtle-dark: #334155;
+
+  --text-primary-light: #0f172a;
+  --text-primary-dark: #f8fafc;
+  --text-secondary-light: #475569;
+  --text-secondary-dark: #cbd5e1;
+
+  --brand-accent-light: #0f766e;
+  --brand-accent-dark: #2dd4bf;
+  --brand-accent-ink-light: #ffffff;
+  --brand-accent-ink-dark: #042f2e;
+
+  --surface-canvas: var(--surface-canvas-light);
+  --surface-panel: var(--surface-panel-light);
+  --surface-elevated: var(--surface-elevated-light);
+  --border-subtle: var(--border-subtle-light);
+  --text-primary: var(--text-primary-light);
+  --text-secondary: var(--text-secondary-light);
+  --brand-accent: var(--brand-accent-light);
+  --brand-accent-ink: var(--brand-accent-ink-light);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --surface-canvas: var(--surface-canvas-dark);
+    --surface-panel: var(--surface-panel-dark);
+    --surface-elevated: var(--surface-elevated-dark);
+    --border-subtle: var(--border-subtle-dark);
+    --text-primary: var(--text-primary-dark);
+    --text-secondary: var(--text-secondary-dark);
+    --brand-accent: var(--brand-accent-dark);
+    --brand-accent-ink: var(--brand-accent-ink-dark);
+  }
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --surface-canvas: var(--surface-canvas-dark);
+  --surface-panel: var(--surface-panel-dark);
+  --surface-elevated: var(--surface-elevated-dark);
+  --border-subtle: var(--border-subtle-dark);
+  --text-primary: var(--text-primary-dark);
+  --text-secondary: var(--text-secondary-dark);
+  --brand-accent: var(--brand-accent-dark);
+  --brand-accent-ink: var(--brand-accent-ink-dark);
+}
+
+@supports (color: light-dark(white, black)) {
+  :root {
+    --surface-canvas: light-dark(var(--surface-canvas-light), var(--surface-canvas-dark));
+    --surface-panel: light-dark(var(--surface-panel-light), var(--surface-panel-dark));
+    --surface-elevated: light-dark(var(--surface-elevated-light), var(--surface-elevated-dark));
+    --border-subtle: light-dark(var(--border-subtle-light), var(--border-subtle-dark));
+    --text-primary: light-dark(var(--text-primary-light), var(--text-primary-dark));
+    --text-secondary: light-dark(var(--text-secondary-light), var(--text-secondary-dark));
+    --brand-accent: light-dark(var(--brand-accent-light), var(--brand-accent-dark));
+    --brand-accent-ink: light-dark(var(--brand-accent-ink-light), var(--brand-accent-ink-dark));
+  }
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--surface-canvas);
+    color: var(--text-primary);
+    accent-color: var(--brand-accent);
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background-color: var(--surface-canvas);
+    color: var(--text-primary);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--brand-accent);
+    outline-offset: 2px;
+  }
+}
+
+/*
+ * Isolated light paper surface for the live printable invoice/quotation preview.
+ * Always declares background and re-declares inherited color properties.
+ */
+.paper-sheet {
+  color-scheme: only light;
+  background-color: #ffffff;
+  color: #0f172a;
+  accent-color: #0f766e;
+}
