@@ -1,0 +1,13 @@
+# Never scan build artifacts, dependencies, or local Wrangler state
+node_modules/
+dist/
+dist-ssr/
+.wrangler/
+coverage/
+.git/
+
+# Lockfiles and logs
+pnpm-lock.yaml
+package-lock.json
+yarn.lock
+*.log

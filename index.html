@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Zero-backend, privacy-first Invoice & Quotation Builder. Create, preview, and print crisp A4 or US Letter PDFs entirely in your browser."
+    />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>LedgerCraft — Client-Side Invoice &amp; Quotation Builder</title>
+    <script>
+      // Minimal FOUC prevention: applies explicit stored theme before first paint.
+      try {
+        var stored = window.localStorage.getItem('invq:theme');
+        if (stored === 'light' || stored === 'dark') {
+          document.documentElement.dataset.theme = stored;
+        }
+      } catch (_err) {
+        // Ignore storage access errors (e.g., restricted browser contexts).
+      }
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
