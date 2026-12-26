@@ -1,133 +1,286 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue';
+import { computed } from 'vue';
+import EditorWorkspace from './components/editor/EditorWorkspace.vue';
+import AppHeader from './components/layout/AppHeader.vue';
+import MobileTabSwitcher from './components/layout/MobileTabSwitcher.vue';
+import QuotaWarningBanner from './components/layout/QuotaWarningBanner.vue';
+import StickyActionBar from './components/layout/StickyActionBar.vue';
+import { useDebouncedPersist } from './composables/useDebouncedPersist';
+import { useDocumentStore } from './stores/useDocumentStore';
+import { useUiStore } from './stores/useUiStore';
+import { downloadJsonBackup } from './utils/backupSchema';
+import { formatCurrency, formatDateDisplay, getTodayIsoDate, sanitizeFilename } from './utils/formatting';
 
-type ThemeChoice = 'system' | 'light' | 'dark';
+useDebouncedPersist();
 
-const THEME_STORAGE_KEY = 'invq:theme';
-const themeChoice = ref<ThemeChoice>('system');
+const documentStore = useDocumentStore();
+const uiStore = useUiStore();
 
-function applyTheme(choice: ThemeChoice): void {
-  const root = document.documentElement;
-  if (choice === 'system') {
-    delete root.dataset.theme;
-  } else {
-    root.dataset.theme = choice;
+const lineNetMap = computed(() => {
+  const map = new Map<string, number>();
+  for (const res of documentStore.totals.lineResults) {
+    map.set(res.id, res.netMinor);
   }
-}
-
-function cycleTheme(): void {
-  const next: ThemeChoice =
-    themeChoice.value === 'system'
-      ? 'dark'
-      : themeChoice.value === 'dark'
-        ? 'light'
-        : 'system';
-
-  themeChoice.value = next;
-  applyTheme(next);
-
-  try {
-    if (next === 'system') {
-      window.localStorage.removeItem(THEME_STORAGE_KEY);
-    } else {
-      window.localStorage.setItem(THEME_STORAGE_KEY, next);
-    }
-  } catch {
-    // Theme remains active in memory even when storage is restricted.
-  }
-}
-
-function handleStorage(event: StorageEvent): void {
-  if (event.key !== THEME_STORAGE_KEY) return;
-  const val = event.newValue;
-  themeChoice.value = val === 'light' || val === 'dark' ? val : 'system';
-  applyTheme(themeChoice.value);
-}
-
-onMounted(() => {
-  try {
-    const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
-    if (stored === 'light' || stored === 'dark') {
-      themeChoice.value = stored;
-    }
-  } catch {
-    // Ignore restricted storage access.
-  }
-  window.addEventListener('storage', handleStorage);
+  return map;
 });
 
-onUnmounted(() => {
-  window.removeEventListener('storage', handleStorage);
-});
+function handleSaveDraft(): void {
+  const saved = documentStore.saveCurrentAsDraft();
+  uiStore.pushToast({
+    text: `Saved draft ${saved.documentNumber}.`,
+    variant: 'success',
+  });
+}
+
+function handleExportBackup(): void {
+  const payload = documentStore.exportFullBackup();
+  downloadJsonBackup(payload, `ledgercraft-backup-${sanitizeFilename(getTodayIsoDate())}.json`);
+  uiStore.pushToast({
+    text: 'JSON backup downloaded.',
+    variant: 'success',
+  });
+}
+
+function handleClearBlank(): void {
+  documentStore.clearToBlank();
+  uiStore.pushToast({
+    text: 'Started a blank document.',
+    variant: 'info',
+    durationMs: 5000,
+    action: {
+      label: 'Undo',
+      handler: () => {
+        documentStore.undoLastDeletion();
+      },
+    },
+  });
+}
+
+function handlePrint(): void {
+  window.print();
+}
+
+function notifyUpcoming(feature: string): void {
+  uiStore.pushToast({
+    text: `${feature} arrives in the next build phase.`,
+    variant: 'info',
+  });
+}
+
+function formattedMoney(minor: number): string {
+  return formatCurrency(minor, documentStore.activeDocument.currencyCode);
+}
+
+function formattedDate(iso: string): string {
+  return formatDateDisplay(iso, documentStore.activeDocument.dateDisplayFormat);
+}
 </script>
 
 <template>
   <div class="min-h-dvh flex flex-col">
-    <header
-      class="sticky top-0 z-10 border-b px-4 py-3 sm:px-6 flex items-center justify-between gap-4"
-      style="background-color: var(--surface-panel); border-color: var(--border-subtle)"
+    <AppHeader />
+    <StickyActionBar
+      @save-draft="handleSaveDraft"
+      @open-drafts="notifyUpcoming('Drafts manager dialog')"
+      @open-clients="notifyUpcoming('Saved clients dialog')"
+      @open-backup="handleExportBackup"
+      @clear-blank="handleClearBlank"
+      @download-pdf="notifyUpcoming('Direct PDF download')"
+      @print="handlePrint"
+    />
+    <QuotaWarningBanner @export-backup="handleExportBackup" />
+    <MobileTabSwitcher />
+
+    <!-- Responsive Split-Screen Workspace (>=1024px) / Tabbed (<1024px) -->
+    <main
+      class="flex-1 mx-auto w-full max-w-[1600px] px-4 py-4 sm:px-6 lg:py-6 grid gap-6 lg:grid-cols-[minmax(440px,1fr)_minmax(420px,1.05fr)] items-start"
     >
-      <div class="flex items-center gap-3 min-w-0">
-        <img src="/favicon.svg" alt="" width="28" height="28" class="shrink-0 rounded-md" />
-        <div class="min-w-0">
-          <h1 class="text-sm font-semibold tracking-tight truncate">
-            LedgerCraft — Invoice &amp; Quotation Builder
-          </h1>
-          <p class="text-xs truncate" style="color: var(--text-secondary)">
-            Your data never leaves this browser
-          </p>
-        </div>
-      </div>
-
-      <button
-        type="button"
-        class="min-h-11 min-w-11 px-3 rounded-lg border text-sm font-medium cursor-pointer transition-colors"
-        style="
-          background-color: var(--surface-elevated);
-          border-color: var(--border-subtle);
-          color: var(--text-primary);
-        "
-        :aria-label="`Switch theme (current: ${themeChoice})`"
-        @click="cycleTheme"
-      >
-        Theme: {{ themeChoice }}
-      </button>
-    </header>
-
-    <main class="flex-1 mx-auto w-full max-w-6xl p-4 sm:p-6 grid gap-6 lg:grid-cols-2 items-start">
+      <!-- Left Editor Column -->
       <section
-        class="rounded-xl border p-5 space-y-3"
-        style="background-color: var(--surface-panel); border-color: var(--border-subtle)"
+        id="workspace-panel-edit"
+        role="tabpanel"
+        aria-labelledby="workspace-tab-edit"
+        :class="[uiStore.mobileTab === 'edit' ? 'block' : 'hidden', 'lg:block min-w-0']"
       >
-        <h2 class="text-base font-semibold">Phase 1 Scaffold Ready</h2>
-        <p class="text-sm leading-relaxed" style="color: var(--text-secondary)">
-          Workspace foundation is configured with Vue 3.5, Pinia 4, Tailwind CSS v4, strict
-          TypeScript 6, Vitest 5, and Cloudflare Workers Static Assets
-          (<code>wrangler.jsonc</code>).
-        </p>
-        <p class="text-xs" style="color: var(--text-secondary)">
-          Toggle the theme above to verify workspace dark/light adaptation while the printable
-          sheet stays crisp white.
-        </p>
+        <EditorWorkspace @open-clients="notifyUpcoming('Saved clients dialog')" />
       </section>
 
+      <!-- Right Live Preview Column (isolated crisp white paper surface) -->
       <section
-        aria-label="Printable sheet preview"
-        class="paper-sheet rounded-xl shadow-md border border-slate-300 p-8 aspect-[210/297] max-w-md w-full mx-auto flex flex-col justify-between"
+        id="workspace-panel-preview"
+        role="tabpanel"
+        aria-labelledby="workspace-tab-preview"
+        aria-label="Live printable document preview"
+        :class="[
+          uiStore.mobileTab === 'preview' ? 'block' : 'hidden',
+          'lg:block lg:sticky lg:top-20 min-w-0',
+        ]"
       >
-        <div class="space-y-2">
-          <p class="text-xs font-semibold uppercase tracking-widest text-teal-700">
-            Isolated Light Paper
-          </p>
-          <p class="text-2xl font-bold tracking-tight text-slate-900">INVOICE</p>
-          <p class="text-sm text-slate-600">
-            A4 / US Letter printable canvas arrives in Phase 5.
+        <div class="paper-sheet rounded-xl border border-slate-300 shadow-lg p-6 sm:p-10 space-y-6">
+          <header class="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-5">
+            <div class="space-y-1 min-w-0">
+              <img
+                v-if="documentStore.activeDocument.sender.logoDataUrl"
+                :src="documentStore.activeDocument.sender.logoDataUrl"
+                alt="Company logo"
+                class="max-h-12 max-w-44 object-contain mb-2"
+              />
+              <p class="text-lg font-bold tracking-tight text-slate-900">
+                {{ documentStore.activeDocument.sender.name || 'Your Business Name' }}
+              </p>
+              <p v-if="documentStore.activeDocument.sender.address" class="text-xs text-slate-600 whitespace-pre-line max-w-xs">
+                {{ documentStore.activeDocument.sender.address }}
+              </p>
+              <p class="text-xs text-slate-600">
+                {{ [documentStore.activeDocument.sender.email, documentStore.activeDocument.sender.phone].filter(Boolean).join(' · ') }}
+              </p>
+              <p v-if="documentStore.activeDocument.sender.taxId" class="text-xs text-slate-500">
+                {{ documentStore.activeDocument.sender.taxId }}
+              </p>
+            </div>
+
+            <div class="text-right space-y-1">
+              <p class="text-2xl font-extrabold tracking-wider text-teal-700">
+                {{ documentStore.documentHeading }}
+              </p>
+              <p class="text-sm font-mono font-semibold text-slate-900">
+                # {{ documentStore.activeDocument.documentNumber }}
+              </p>
+              <p class="text-xs text-slate-600">
+                Issued: {{ formattedDate(documentStore.activeDocument.issueDate) }}
+              </p>
+              <p class="text-xs text-slate-600">
+                {{ documentStore.dateFieldLabel }}: {{ formattedDate(documentStore.activeDocument.dueOrValidityDate) }}
+              </p>
+            </div>
+          </header>
+
+          <div class="text-sm space-y-0.5">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Bill To</p>
+            <p class="font-semibold text-slate-900">
+              {{ documentStore.activeDocument.client.company || documentStore.activeDocument.client.name || 'Client Name' }}
+            </p>
+            <p v-if="documentStore.activeDocument.client.company && documentStore.activeDocument.client.name" class="text-xs text-slate-700">
+              Attn: {{ documentStore.activeDocument.client.name }}
+            </p>
+            <p v-if="documentStore.activeDocument.client.address" class="text-xs text-slate-600 whitespace-pre-line">
+              {{ documentStore.activeDocument.client.address }}
+            </p>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm border-collapse">
+              <thead>
+                <tr class="border-b-2 border-slate-900 text-left text-xs uppercase tracking-wider text-slate-600">
+                  <th class="py-2 pr-3 font-semibold">Description</th>
+                  <th class="py-2 px-2 text-right font-semibold">Qty</th>
+                  <th class="py-2 px-2 text-right font-semibold">Rate</th>
+                  <th class="py-2 pl-3 text-right font-semibold">Amount</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr
+                  v-for="item in documentStore.activeDocument.items"
+                  :key="item.id"
+                  class="border-b border-slate-200 align-top"
+                >
+                  <td class="py-2.5 pr-3">
+                    <p class="font-medium text-slate-900">{{ item.description || 'Untitled item' }}</p>
+                    <p v-if="documentStore.activeDocument.disclosure.showItemDetails && item.details" class="text-xs text-slate-500 mt-0.5">
+                      {{ item.details }}
+                    </p>
+                  </td>
+                  <td class="py-2.5 px-2 text-right tabular-nums text-slate-700 whitespace-nowrap">
+                    {{ item.quantity }} {{ item.unit }}
+                  </td>
+                  <td class="py-2.5 px-2 text-right tabular-nums text-slate-700 whitespace-nowrap">
+                    {{ formattedMoney(item.unitPriceMinor) }}
+                  </td>
+                  <td class="py-2.5 pl-3 text-right tabular-nums font-medium text-slate-900 whitespace-nowrap">
+                    {{ formattedMoney(lineNetMap.get(item.id) ?? 0) }}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="flex justify-end">
+            <dl class="w-full max-w-xs space-y-1.5 text-sm tabular-nums">
+              <div class="flex justify-between text-slate-600">
+                <dt>Subtotal</dt>
+                <dd>{{ formattedMoney(documentStore.totals.subtotalMinor) }}</dd>
+              </div>
+              <div v-if="documentStore.totals.globalDiscountMinor > 0" class="flex justify-between text-slate-600">
+                <dt>Discount</dt>
+                <dd>-{{ formattedMoney(documentStore.totals.globalDiscountMinor) }}</dd>
+              </div>
+              <div v-if="documentStore.totals.taxMinor > 0" class="flex justify-between text-slate-600">
+                <dt>
+                  {{ documentStore.activeDocument.pricing.taxLabel }}
+                  ({{ documentStore.activeDocument.pricing.taxMode }})
+                </dt>
+                <dd>{{ formattedMoney(documentStore.totals.taxMinor) }}</dd>
+              </div>
+              <div v-if="documentStore.totals.shippingMinor > 0" class="flex justify-between text-slate-600">
+                <dt>{{ documentStore.activeDocument.pricing.shippingLabel }}</dt>
+                <dd>{{ formattedMoney(documentStore.totals.shippingMinor) }}</dd>
+              </div>
+              <div class="flex justify-between border-t-2 border-slate-900 pt-2 text-base font-bold text-slate-900">
+                <dt>{{ documentStore.activeDocument.mode === 'invoice' ? 'Total Due' : 'Quoted Total' }}</dt>
+                <dd>{{ formattedMoney(documentStore.totals.grandTotalMinor) }}</dd>
+              </div>
+            </dl>
+          </div>
+
+          <p class="text-[11px] text-slate-400 border-t border-slate-200 pt-3">
+            Live preview ({{ documentStore.activeDocument.paperSize }}) — 3 printable templates &amp; print stylesheets arrive in Phase 5.
           </p>
         </div>
-        <p class="text-xs text-slate-500 border-t border-slate-200 pt-3">
-          Phase 1 shell • <code>color-scheme: only light</code>
-        </p>
       </section>
     </main>
+
+    <!-- Temporary inline notification stack until Phase 6 upgrades to popover="manual" ToastRegion -->
+    <div
+      v-if="uiStore.toasts.length > 0"
+      role="region"
+      aria-label="Notifications"
+      class="fixed bottom-4 right-4 z-30 flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)]"
+    >
+      <div
+        v-for="toast in uiStore.toasts"
+        :key="toast.id"
+        role="status"
+        class="rounded-lg border px-4 py-3 shadow-lg flex items-center justify-between gap-3 text-sm"
+        style="
+          background-color: var(--surface-panel);
+          border-color: var(--border-strong);
+          color: var(--text-primary);
+        "
+      >
+        <span>{{ toast.text }}</span>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button
+            v-if="toast.action"
+            type="button"
+            class="btn-ghost min-h-8 text-xs font-semibold underline"
+            style="color: var(--brand-accent)"
+            @click="
+              toast.action.handler();
+              uiStore.dismissToast(toast.id);
+            "
+          >
+            {{ toast.action.label }}
+          </button>
+          <button
+            type="button"
+            class="btn-ghost min-h-8 min-w-8 px-1.5 text-xs"
+            aria-label="Dismiss notification"
+            @click="uiStore.dismissToast(toast.id)"
+          >
+            ✕
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
