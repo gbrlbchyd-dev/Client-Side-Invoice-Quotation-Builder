@@ -14,7 +14,7 @@ import PreviewPane from './components/preview/PreviewPane.vue';
 import { useDebouncedPersist } from './composables/useDebouncedPersist';
 import { useDocumentStore } from './stores/useDocumentStore';
 import { useUiStore } from './stores/useUiStore';
-import { downloadDocumentPdf, printDocument } from './utils/pdfExport';
+import { downloadDocumentPdf, printDocument, type PdfDownloadResult } from './utils/pdfExport';
 
 const { flushNow } = useDebouncedPersist();
 
@@ -99,8 +99,21 @@ async function handleDownloadPdf(): Promise<void> {
   }
 
   uiStore.setExportingPdf(true);
-  const result = await downloadDocumentPdf(sheetEl, documentStore.activeDocument);
-  uiStore.setExportingPdf(false);
+  let result: PdfDownloadResult;
+  try {
+    result = await downloadDocumentPdf(sheetEl, documentStore.activeDocument);
+  } catch (err) {
+    console.error('[LedgerCraft PDF]', err);
+    result = {
+      ok: false,
+      error:
+        err instanceof Error
+          ? `${err.message} — use Print → Save as PDF for crisp vector output.`
+          : 'PDF download failed. Use Print → Save as PDF for crisp vector output.',
+    };
+  } finally {
+    uiStore.setExportingPdf(false);
+  }
 
   if (result.ok) {
     uiStore.pushToast({
@@ -111,7 +124,11 @@ async function handleDownloadPdf(): Promise<void> {
     uiStore.pushToast({
       text: result.error ?? 'PDF download failed. Use Print → Save as PDF.',
       variant: 'error',
-      durationMs: 7000,
+      durationMs: 9000,
+      action: {
+        label: 'Print / Save PDF',
+        handler: () => handlePrint(),
+      },
     });
   }
 }
