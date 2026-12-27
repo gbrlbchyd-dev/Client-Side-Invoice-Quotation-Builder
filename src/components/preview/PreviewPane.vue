@@ -18,7 +18,7 @@ const zoomStyle = computed(() => {
 });
 
 function selectTemplate(id: TemplateId): void {
-  documentStore.activeDocument.templateId = id;
+  documentStore.setTemplate(id);
 }
 
 function getSheetElement(): HTMLElement | null {

@@ -72,7 +72,7 @@ export function printDocument(
   window.addEventListener('afterprint', restore);
   window.print();
   // Fallback restoration for browsers that skip `afterprint`.
-  window.setTimeout(restore, 1500);
+  window.setTimeout(restore, 10_000);
 }
 
 /**
@@ -99,7 +99,8 @@ export async function downloadDocumentPdf(
         image: { type: 'jpeg', quality: 0.96 },
         html2canvas: {
           scale: 2,
-          useCORS: true,
+          useCORS: false,
+          allowTaint: false,
           backgroundColor: '#ffffff',
           logging: false,
         },

@@ -72,6 +72,9 @@ function pow10BigInt(exp: number): bigint {
 export function parseDecimalToScaledInt(raw: string | number, decimals: number): bigint {
   if (typeof raw === 'number') {
     if (!Number.isFinite(raw) || raw <= 0) return 0n;
+    if (raw > Number.MAX_SAFE_INTEGER) {
+      return BigInt(Number.MAX_SAFE_INTEGER) * pow10BigInt(decimals);
+    }
     const rawStr = String(raw);
     const normalized = rawStr.includes('e') || rawStr.includes('E')
       ? raw.toFixed(Math.max(decimals + 6, 8))
@@ -114,6 +117,23 @@ export function parseDecimalToScaledInt(raw: string | number, decimals: number):
 export function parseMajorToMinor(raw: string | number, minorUnitDigits: 0 | 2 | 3): number {
   const scaled = parseDecimalToScaledInt(raw, minorUnitDigits);
   return toSafeNumber(scaled);
+}
+
+/**
+ * Rescales integer minor units when switching between currencies with different ISO 4217
+ * minor unit digits (e.g. PHP 2dp -> JPY 0dp or JPY 0dp -> USD 2dp) using half-away-from-zero rounding.
+ */
+export function rescaleMinorUnits(
+  minor: number,
+  fromDigits: 0 | 2 | 3,
+  toDigits: 0 | 2 | 3,
+): number {
+  const safe = toNonNegativeBigInt(minor);
+  if (safe === 0n || fromDigits === toDigits) return toSafeNumber(safe);
+  if (toDigits > fromDigits) {
+    return toSafeNumber(safe * pow10BigInt(toDigits - fromDigits));
+  }
+  return toSafeNumber(roundDiv(safe, pow10BigInt(fromDigits - toDigits)));
 }
 
 /**

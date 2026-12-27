@@ -84,7 +84,7 @@ defineExpose({ open });
           :style="
             props.destructive
               ? {
-                  backgroundColor: 'var(--status-danger)',
+                  backgroundColor: 'var(--status-danger-solid)',
                   color: '#FFFFFF',
                 }
               : {

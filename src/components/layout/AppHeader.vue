@@ -63,7 +63,7 @@ const themeLabel = computed(() => {
       >
         <button
           type="button"
-          class="min-h-9 sm:min-h-8 px-3 rounded-[0.3rem] text-xs sm:text-sm font-medium cursor-pointer transition-colors"
+          class="min-h-11 sm:min-h-8 px-3 rounded-[0.3rem] text-xs sm:text-sm font-medium cursor-pointer transition-colors"
           :aria-pressed="documentStore.activeDocument.mode === 'invoice'"
           :style="
             documentStore.activeDocument.mode === 'invoice'
@@ -80,7 +80,7 @@ const themeLabel = computed(() => {
         </button>
         <button
           type="button"
-          class="min-h-9 sm:min-h-8 px-3 rounded-[0.3rem] text-xs sm:text-sm font-medium cursor-pointer transition-colors"
+          class="min-h-11 sm:min-h-8 px-3 rounded-[0.3rem] text-xs sm:text-sm font-medium cursor-pointer transition-colors"
           :aria-pressed="documentStore.activeDocument.mode === 'quotation'"
           :style="
             documentStore.activeDocument.mode === 'quotation'

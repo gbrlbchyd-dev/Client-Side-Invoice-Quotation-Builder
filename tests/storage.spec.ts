@@ -4,8 +4,12 @@ import type { PersistedStateV1 } from '../src/types/storage';
 import {
   CORRUPTED_BACKUP_KEY,
   ESTIMATED_QUOTA_BYTES,
+  LOGO_REF_SENTINEL,
   STATE_STORAGE_KEY,
+  clearCorruptedBackup,
+  compactStateLogos,
   estimateStorageUsageBytes,
+  expandStateLogos,
   formatBytes,
   getStorageQuotaInfo,
   safeReadStorageState,
@@ -137,5 +141,46 @@ describe('storage quota estimation and formatting', () => {
     expect(formatBytes(1536)).toBe('1.5 KB');
     expect(formatBytes(200 * 1024)).toBe('200 KB');
     expect(formatBytes(2.5 * 1024 * 1024)).toBe('2.50 MB');
+  });
+});
+
+describe('logo deduplication and corrupted backup cleanup', () => {
+  it('stores matching profile logo once on disk and restores it on read', () => {
+    const logo = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJ';
+    const state = makeSampleState();
+    state.businessProfile.logoDataUrl = logo;
+    state.activeDocument.sender.logoDataUrl = logo;
+    state.drafts = [
+      { ...state.activeDocument, id: 'd1', sender: { ...state.activeDocument.sender, logoDataUrl: logo } },
+      { ...state.activeDocument, id: 'd2', sender: { ...state.activeDocument.sender, logoDataUrl: logo } },
+      { ...state.activeDocument, id: 'd3', sender: { ...state.activeDocument.sender, logoDataUrl: null } },
+    ];
+
+    const compacted = compactStateLogos(state);
+    expect(compacted.businessProfile.logoDataUrl).toBe(logo);
+    expect(compacted.activeDocument.sender.logoDataUrl).toBe(LOGO_REF_SENTINEL);
+    expect(compacted.drafts[0]?.sender.logoDataUrl).toBe(LOGO_REF_SENTINEL);
+    expect(compacted.drafts[2]?.sender.logoDataUrl).toBeNull();
+
+    const expanded = expandStateLogos(compacted) as PersistedStateV1;
+    expect(expanded.activeDocument.sender.logoDataUrl).toBe(logo);
+    expect(expanded.drafts[0]?.sender.logoDataUrl).toBe(logo);
+    expect(expanded.drafts[2]?.sender.logoDataUrl).toBeNull();
+
+    const store = createMemoryStorage();
+    expect(safeWriteStorageState(state, store).ok).toBe(true);
+    const rawOnDisk = store.getItem(STATE_STORAGE_KEY) ?? '';
+    expect(rawOnDisk.includes(LOGO_REF_SENTINEL)).toBe(true);
+
+    const readBack = safeReadStorageState(store);
+    expect(readBack.state?.activeDocument.sender.logoDataUrl).toBe(logo);
+    expect(readBack.state?.drafts[1]?.sender.logoDataUrl).toBe(logo);
+    expect(readBack.state?.drafts[2]?.sender.logoDataUrl).toBeNull();
+  });
+
+  it('clears retained corrupted backup diagnostic key cleanly', () => {
+    const store = createMemoryStorage({ [CORRUPTED_BACKUP_KEY]: '{broken' });
+    clearCorruptedBackup(store);
+    expect(store.getItem(CORRUPTED_BACKUP_KEY)).toBeNull();
   });
 });

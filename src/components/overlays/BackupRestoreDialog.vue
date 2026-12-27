@@ -10,7 +10,11 @@ import {
   validateBackupPayload,
 } from '../../utils/backupSchema';
 import { getTodayIsoDate, sanitizeFilename } from '../../utils/formatting';
-import { formatBytes } from '../../utils/storage';
+import { clearCorruptedBackup, formatBytes, type StorageWriteResult } from '../../utils/storage';
+
+const props = defineProps<{
+  flushPersist?: () => StorageWriteResult | null;
+}>();
 
 const titleId = useId();
 const fileInputId = useId();
@@ -55,6 +59,8 @@ function clearPending(): void {
 function handleExport(): void {
   const payload = documentStore.exportFullBackup();
   downloadJsonBackup(payload, `ledgercraft-backup-${sanitizeFilename(getTodayIsoDate())}.json`);
+  clearCorruptedBackup();
+  uiStore.refreshStorageQuota();
   uiStore.pushToast({ text: 'JSON backup downloaded.', variant: 'success' });
 }
 
@@ -97,6 +103,12 @@ function applyImport(): void {
     importError.value = res.message;
     return;
   }
+  const writeRes = props.flushPersist?.();
+  if (writeRes && writeRes.quotaExceeded) {
+    importError.value =
+      'Backup loaded into memory, but browser storage is full. Delete old drafts or compress logos before closing this tab.';
+    return;
+  }
   uiStore.refreshStorageQuota();
   close();
   uiStore.pushToast({
@@ -116,7 +128,7 @@ defineExpose({ open, close });
     >
       <div>
         <h2 :id="titleId" class="text-base font-semibold tracking-tight">Backup &amp; Restore</h2>
-        <p class="text-xs" style="color: var(--text-muted)">
+        <p class="text-xs" style="color: var(--text-secondary)">
           Portable JSON backup for switching devices without an account
         </p>
       </div>
@@ -150,7 +162,7 @@ defineExpose({ open, close });
             :style="{ width: `${Math.max(2, quotaPercent)}%`, backgroundColor: barColor }"
           />
         </div>
-        <p class="text-[11px]" style="color: var(--text-muted)">
+        <p class="text-[11px]" style="color: var(--text-secondary)">
           Currently storing {{ documentStore.drafts.length }} draft(s) and
           {{ profileStore.savedClients.length }} saved client(s) locally.
         </p>

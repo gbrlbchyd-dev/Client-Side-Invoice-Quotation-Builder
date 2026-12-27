@@ -13,7 +13,9 @@ import type {
   DocumentMode,
   DocumentModel,
   LineItem,
+  PaperSize,
   PaymentTermsPreset,
+  TemplateId,
 } from '../types/document';
 import type { BusinessProfile, ClientInfo } from '../types/profile';
 import type {
@@ -28,6 +30,7 @@ import {
   calculateDocumentTotals,
   calculateDueDate,
   formatSequentialNumber,
+  rescaleMinorUnits,
 } from '../utils/calculations';
 import { getTodayIsoDate } from '../utils/formatting';
 import { useProfileStore } from './useProfileStore';
@@ -130,7 +133,41 @@ export const useDocumentStore = defineStore('document', () => {
   }
 
   function setCurrency(code: CurrencyCode): void {
+    const prevDigits = getCurrencyConfig(activeDocument.value.currencyCode).minorUnitDigits;
+    const nextDigits = getCurrencyConfig(code).minorUnitDigits;
+    if (prevDigits !== nextDigits) {
+      for (const item of activeDocument.value.items) {
+        item.unitPriceMinor = rescaleMinorUnits(item.unitPriceMinor, prevDigits, nextDigits);
+        if (item.discountType === 'fixed' && item.discountValue !== undefined) {
+          item.discountValue = rescaleMinorUnits(item.discountValue, prevDigits, nextDigits);
+        }
+      }
+      if (activeDocument.value.pricing.globalDiscountType === 'fixed') {
+        activeDocument.value.pricing.globalDiscountValue = rescaleMinorUnits(
+          activeDocument.value.pricing.globalDiscountValue,
+          prevDigits,
+          nextDigits,
+        );
+      }
+      activeDocument.value.pricing.shippingMinor = rescaleMinorUnits(
+        activeDocument.value.pricing.shippingMinor,
+        prevDigits,
+        nextDigits,
+      );
+    }
     activeDocument.value.currencyCode = code;
+    touchActive();
+  }
+
+  function setTemplate(id: TemplateId): void {
+    if (activeDocument.value.templateId === id) return;
+    activeDocument.value.templateId = id;
+    touchActive();
+  }
+
+  function setPaperSize(size: PaperSize): void {
+    if (activeDocument.value.paperSize === size) return;
+    activeDocument.value.paperSize = size;
     touchActive();
   }
 
@@ -158,6 +195,10 @@ export const useDocumentStore = defineStore('document', () => {
   function removeLineItem(id: string): boolean {
     const index = activeDocument.value.items.findIndex((item) => item.id === id);
     if (index < 0) return false;
+    undoSnapshot.value = {
+      kind: 'items',
+      items: clonePlain(activeDocument.value.items),
+    };
     activeDocument.value.items.splice(index, 1);
     touchActive();
     return true;
@@ -241,7 +282,8 @@ export const useDocumentStore = defineStore('document', () => {
 
   /**
    * Converts a saved quotation (or the active quotation) into a fresh Invoice draft
-   * with the next sequential INV- number, today's issue date, and linked `convertedFromId`.
+   * with the next sequential INV- number, today's issue date, preserved terms preset,
+   * and linked `convertedFromId`.
    */
   function convertQuotationToInvoice(draftId?: string): DocumentModel | null {
     const source = draftId
@@ -249,22 +291,29 @@ export const useDocumentStore = defineStore('document', () => {
       : activeDocument.value;
     if (!source || source.mode !== 'quotation') return null;
 
-    // Ensure original quotation stays safely saved in drafts before switching.
-    if (!draftId && !drafts.value.some((d) => d.id === source.id)) {
-      drafts.value.unshift(clonePlain(source));
+    // Ensure the latest version of the active quotation stays saved in drafts before switching.
+    if (!draftId) {
+      const existingIdx = drafts.value.findIndex((d) => d.id === source.id);
+      if (existingIdx >= 0) {
+        drafts.value.splice(existingIdx, 1, clonePlain(source));
+      } else {
+        drafts.value.unshift(clonePlain(source));
+      }
     }
 
     const now = new Date();
     const nowIso = now.toISOString();
     const issueDate = getTodayIsoDate(now);
+    const termsPreset: PaymentTermsPreset =
+      source.paymentTermsPreset === 'custom' ? 'net_15' : source.paymentTermsPreset;
     const invoice: DocumentModel = {
       ...clonePlain(source),
       id: createId('inv'),
       mode: 'invoice',
       documentNumber: allocateNumber('invoice'),
       issueDate,
-      dueOrValidityDate: calculateDueDate(issueDate, 'net_15'),
-      paymentTermsPreset: 'net_15',
+      dueOrValidityDate: calculateDueDate(issueDate, termsPreset),
+      paymentTermsPreset: termsPreset,
       convertedFromId: source.id,
       isSample: false,
       createdAt: nowIso,
@@ -294,16 +343,22 @@ export const useDocumentStore = defineStore('document', () => {
   }
 
   /**
-   * Clears the active workspace to a clean blank document while saving an undo snapshot.
+   * Clears the active workspace to a clean blank document (preserving saved business profile defaults)
+   * while saving an undo snapshot.
    */
   function clearToBlank(): DocumentModel {
+    const profileStore = useProfileStore();
     undoSnapshot.value = {
       kind: 'document',
       document: clonePlain(activeDocument.value),
     };
     const mode = activeDocument.value.mode;
     const seq = counters.value[mode];
-    const blank = createBlankDocument({ mode, sequence: seq });
+    const blank = createBlankDocument({
+      mode,
+      sequence: seq,
+      sender: profileStore.businessProfile,
+    });
     activeDocument.value = blank;
     return blank;
   }
@@ -431,6 +486,8 @@ export const useDocumentStore = defineStore('document', () => {
     setIssueDate,
     applyPaymentTermsPreset,
     setCurrency,
+    setTemplate,
+    setPaperSize,
     addLineItem,
     duplicateLineItem,
     removeLineItem,

@@ -49,6 +49,8 @@
 
   --status-danger-light: #991b1b;
   --status-danger-dark: #fca5a5;
+  --status-danger-solid-light: #b91c1c;
+  --status-danger-solid-dark: #c81e1e;
   --status-danger-bg-light: #fef2f2;
   --status-danger-bg-dark: #271416;
   --status-warning-light: #92400e;
@@ -75,6 +77,7 @@
   --accent-active: var(--accent-active-light);
   --accent-active-soft: var(--accent-active-soft-light);
   --status-danger: var(--status-danger-light);
+  --status-danger-solid: var(--status-danger-solid-light);
   --status-danger-bg: var(--status-danger-bg-light);
   --status-warning: var(--status-warning-light);
   --status-warning-bg: var(--status-warning-bg-light);
@@ -109,6 +112,7 @@
     --accent-active: var(--accent-active-dark);
     --accent-active-soft: var(--accent-active-soft-dark);
     --status-danger: var(--status-danger-dark);
+    --status-danger-solid: var(--status-danger-solid-dark);
     --status-danger-bg: var(--status-danger-bg-dark);
     --status-warning: var(--status-warning-dark);
     --status-warning-bg: var(--status-warning-bg-dark);
@@ -137,6 +141,7 @@
   --accent-active: var(--accent-active-dark);
   --accent-active-soft: var(--accent-active-soft-dark);
   --status-danger: var(--status-danger-dark);
+  --status-danger-solid: var(--status-danger-solid-dark);
   --status-danger-bg: var(--status-danger-bg-dark);
   --status-warning: var(--status-warning-dark);
   --status-warning-bg: var(--status-warning-bg-dark);
@@ -160,6 +165,7 @@
     --accent-active: light-dark(var(--accent-active-light), var(--accent-active-dark));
     --accent-active-soft: light-dark(var(--accent-active-soft-light), var(--accent-active-soft-dark));
     --status-danger: light-dark(var(--status-danger-light), var(--status-danger-dark));
+    --status-danger-solid: light-dark(var(--status-danger-solid-light), var(--status-danger-solid-dark));
     --status-danger-bg: light-dark(var(--status-danger-bg-light), var(--status-danger-bg-dark));
     --status-warning: light-dark(var(--status-warning-light), var(--status-warning-dark));
     --status-warning-bg: light-dark(var(--status-warning-bg-light), var(--status-warning-bg-dark));

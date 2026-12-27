@@ -8,7 +8,12 @@ import {
   formatLineDiscountLabel,
   formatTaxRowLabel,
   getDateFieldLabel,
+  getDiscountColumnLabel,
   getDocumentHeading,
+  getPaymentHeading,
+  getRateColumnLabel,
+  getRecipientHeading,
+  getTermsHeading,
   getTotalLabel,
   hasPaymentInfo,
   type PrintableTemplateProps,
@@ -19,7 +24,7 @@ const lineCalcMap = computed(() => buildLineCalcMap(props.totals));
 </script>
 
 <template>
-  <article class="flex flex-col justify-between gap-7 text-slate-900">
+  <article class="doc-print-root flex flex-col justify-between gap-7 text-slate-900">
     <div class="space-y-7">
       <!-- Accent Header Band with Automatic WCAG Contrast Ink -->
       <header class="doc-accent-band px-8 py-7 sm:px-10 print-avoid-break">
@@ -35,18 +40,18 @@ const lineCalcMap = computed(() => buildLineCalcMap(props.totals));
             <p class="text-xl font-bold tracking-tight">
               {{ props.doc.sender.name || 'Your Business Name' }}
             </p>
-            <p v-if="props.doc.sender.address" class="text-xs opacity-90 whitespace-pre-line leading-relaxed">
+            <p v-if="props.doc.sender.address" class="text-xs opacity-95 whitespace-pre-line leading-relaxed">
               {{ props.doc.sender.address }}
             </p>
-            <p class="text-xs opacity-90">
+            <p class="text-xs opacity-95">
               {{ [props.doc.sender.email, props.doc.sender.phone, props.doc.sender.website].filter(Boolean).join(' · ') }}
             </p>
-            <p v-if="props.doc.sender.taxId" class="text-[11px] opacity-85">
+            <p v-if="props.doc.sender.taxId" class="text-[11px] opacity-95">
               {{ props.doc.sender.taxId }}
             </p>
             <p
               v-if="props.doc.disclosure.showSecondaryTaxId && props.doc.sender.secondaryTaxId"
-              class="text-[11px] opacity-85"
+              class="text-[11px] opacity-95"
             >
               {{ props.doc.sender.secondaryTaxId }}
             </p>
@@ -68,7 +73,7 @@ const lineCalcMap = computed(() => buildLineCalcMap(props.totals));
         <section class="grid sm:grid-cols-[1.3fr_1fr] gap-6 print-avoid-break">
           <div class="space-y-1">
             <p class="text-[10px] font-bold uppercase tracking-widest doc-accent-text">
-              {{ props.doc.mode === 'invoice' ? 'Bill To' : 'Prepared For' }}
+              {{ getRecipientHeading(props.doc) }}
             </p>
             <p class="text-base font-bold text-slate-950">
               {{ props.doc.client.company || props.doc.client.name || 'Client Name' }}
@@ -92,15 +97,15 @@ const lineCalcMap = computed(() => buildLineCalcMap(props.totals));
 
           <dl class="rounded-lg bg-slate-50 border border-slate-200 p-4 text-xs space-y-2 tabular-nums self-start">
             <div class="flex justify-between gap-4">
-              <dt class="text-slate-500">Issue Date</dt>
+              <dt class="text-slate-600">Issue Date</dt>
               <dd class="font-semibold text-slate-900">{{ formatDocDate(props.doc, props.doc.issueDate) }}</dd>
             </div>
             <div class="flex justify-between gap-4">
-              <dt class="text-slate-500">{{ getDateFieldLabel(props.doc) }}</dt>
+              <dt class="text-slate-600">{{ getDateFieldLabel(props.doc) }}</dt>
               <dd class="font-semibold text-slate-900">{{ formatDocDate(props.doc, props.doc.dueOrValidityDate) }}</dd>
             </div>
             <div class="flex justify-between gap-4 border-t border-slate-200 pt-2">
-              <dt class="text-slate-500">Currency</dt>
+              <dt class="text-slate-600">Currency</dt>
               <dd class="font-semibold text-slate-900">{{ props.doc.currencyCode }}</dd>
             </div>
           </dl>
@@ -112,12 +117,12 @@ const lineCalcMap = computed(() => buildLineCalcMap(props.totals));
             <tr class="bg-slate-100 text-[11px] uppercase tracking-wider text-slate-700">
               <th class="py-2.5 px-3 text-left font-semibold rounded-l-md">Description</th>
               <th class="py-2.5 px-2 text-right font-semibold whitespace-nowrap">Qty</th>
-              <th class="py-2.5 px-2 text-right font-semibold whitespace-nowrap">Unit Price</th>
+              <th class="py-2.5 px-2 text-right font-semibold whitespace-nowrap">{{ getRateColumnLabel() }}</th>
               <th
                 v-if="props.doc.disclosure.showLineDiscounts"
                 class="py-2.5 px-2 text-right font-semibold whitespace-nowrap"
               >
-                Discount
+                {{ getDiscountColumnLabel() }}
               </th>
               <th class="py-2.5 px-3 text-right font-semibold whitespace-nowrap rounded-r-md">Amount</th>
             </tr>
@@ -132,7 +137,7 @@ const lineCalcMap = computed(() => buildLineCalcMap(props.totals));
                 <p class="font-semibold text-slate-900">{{ item.description || 'Untitled item' }}</p>
                 <p
                   v-if="props.doc.disclosure.showItemDetails && item.details"
-                  class="text-xs text-slate-500 mt-0.5 leading-relaxed"
+                  class="text-xs text-slate-600 mt-0.5 leading-relaxed"
                 >
                   {{ item.details }}
                 </p>
@@ -145,7 +150,7 @@ const lineCalcMap = computed(() => buildLineCalcMap(props.totals));
               </td>
               <td
                 v-if="props.doc.disclosure.showLineDiscounts"
-                class="py-3 px-2 text-right tabular-nums text-slate-500 whitespace-nowrap"
+                class="py-3 px-2 text-right tabular-nums text-slate-600 whitespace-nowrap"
               >
                 {{ formatLineDiscountLabel(props.doc, item) || '—' }}
               </td>
@@ -154,7 +159,7 @@ const lineCalcMap = computed(() => buildLineCalcMap(props.totals));
               </td>
             </tr>
             <tr v-if="props.doc.items.length === 0">
-              <td :colspan="props.doc.disclosure.showLineDiscounts ? 5 : 4" class="py-6 text-center text-xs text-slate-400">
+              <td :colspan="props.doc.disclosure.showLineDiscounts ? 5 : 4" class="py-6 text-center text-xs text-slate-600">
                 No line items added yet.
               </td>
             </tr>
@@ -165,6 +170,16 @@ const lineCalcMap = computed(() => buildLineCalcMap(props.totals));
         <div class="flex justify-end totals-keep-together">
           <div class="w-full max-w-xs space-y-2 tabular-nums text-sm">
             <dl class="space-y-1.5 px-1">
+              <template v-if="props.totals.lineDiscountTotalMinor > 0">
+                <div class="flex justify-between text-xs text-slate-600">
+                  <dt>Gross Subtotal</dt>
+                  <dd>{{ formatDocMoney(props.doc, props.totals.grossSubtotalMinor) }}</dd>
+                </div>
+                <div class="flex justify-between text-xs text-slate-600">
+                  <dt>Line Discounts</dt>
+                  <dd>-{{ formatDocMoney(props.doc, props.totals.lineDiscountTotalMinor) }}</dd>
+                </div>
+              </template>
               <div class="flex justify-between text-slate-600">
                 <dt>Subtotal</dt>
                 <dd>{{ formatDocMoney(props.doc, props.totals.subtotalMinor) }}</dd>
@@ -173,7 +188,7 @@ const lineCalcMap = computed(() => buildLineCalcMap(props.totals));
                 <dt>{{ formatGlobalDiscountLabel(props.doc) }}</dt>
                 <dd>-{{ formatDocMoney(props.doc, props.totals.globalDiscountMinor) }}</dd>
               </div>
-              <div v-if="props.totals.taxMinor > 0 && props.doc.pricing.taxMode === 'inclusive'" class="flex justify-between text-xs text-slate-500">
+              <div v-if="props.totals.taxMinor > 0 && props.doc.pricing.taxMode === 'inclusive'" class="flex justify-between text-xs text-slate-600">
                 <dt>Taxable Base (ex-tax)</dt>
                 <dd>{{ formatDocMoney(props.doc, props.totals.taxableBaseMinor) }}</dd>
               </div>
@@ -202,7 +217,7 @@ const lineCalcMap = computed(() => buildLineCalcMap(props.totals));
     >
       <div v-if="hasPaymentInfo(props.doc)" class="space-y-1">
         <p class="text-[10px] font-bold uppercase tracking-widest doc-accent-text">
-          Payment Details
+          {{ getPaymentHeading() }}
         </p>
         <p v-if="props.doc.paymentDetails.methodLabel" class="font-semibold text-slate-900">
           {{ props.doc.paymentDetails.methodLabel }}
@@ -220,7 +235,7 @@ const lineCalcMap = computed(() => buildLineCalcMap(props.totals));
         </p>
         <p
           v-if="props.doc.disclosure.showPaymentNotes && props.doc.paymentDetails.instructions"
-          class="text-slate-500 pt-1 whitespace-pre-line"
+          class="text-slate-600 pt-1 whitespace-pre-line"
         >
           {{ props.doc.paymentDetails.instructions }}
         </p>
@@ -232,8 +247,8 @@ const lineCalcMap = computed(() => buildLineCalcMap(props.totals));
           <p class="whitespace-pre-line leading-relaxed">{{ props.doc.notes }}</p>
         </div>
         <div v-if="props.doc.terms">
-          <p class="text-[10px] font-bold uppercase tracking-widest doc-accent-text mb-0.5">Terms &amp; Conditions</p>
-          <p class="whitespace-pre-line leading-relaxed text-slate-500">{{ props.doc.terms }}</p>
+          <p class="text-[10px] font-bold uppercase tracking-widest doc-accent-text mb-0.5">{{ getTermsHeading() }}</p>
+          <p class="whitespace-pre-line leading-relaxed text-slate-600">{{ props.doc.terms }}</p>
         </div>
       </div>
     </footer>

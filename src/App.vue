@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { nextTick, ref } from 'vue';
 import EditorWorkspace from './components/editor/EditorWorkspace.vue';
 import AppHeader from './components/layout/AppHeader.vue';
 import MobileTabSwitcher from './components/layout/MobileTabSwitcher.vue';
@@ -16,7 +16,7 @@ import { useDocumentStore } from './stores/useDocumentStore';
 import { useUiStore } from './stores/useUiStore';
 import { downloadDocumentPdf, printDocument } from './utils/pdfExport';
 
-useDebouncedPersist();
+const { flushNow } = useDebouncedPersist();
 
 const documentStore = useDocumentStore();
 const uiStore = useUiStore();
@@ -73,9 +73,24 @@ function handlePrint(): void {
   printDocument(documentStore.activeDocument);
 }
 
+function waitForPaint(): Promise<void> {
+  return new Promise((resolve) => {
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => resolve());
+    });
+  });
+}
+
 async function handleDownloadPdf(): Promise<void> {
-  const sheetEl = previewPaneRef.value?.getSheetElement();
-  if (!sheetEl) {
+  let sheetEl = previewPaneRef.value?.getSheetElement() ?? null;
+  if (sheetEl && sheetEl.offsetParent === null && uiStore.mobileTab === 'edit') {
+    // On <1024px viewports the preview panel is display:none; reveal it so html2canvas renders real dimensions.
+    uiStore.setMobileTab('preview');
+    await nextTick();
+    await waitForPaint();
+    sheetEl = previewPaneRef.value?.getSheetElement() ?? null;
+  }
+  if (!sheetEl || sheetEl.offsetParent === null) {
     uiStore.pushToast({
       text: 'Switch to Live Preview first, or use Print → Save as PDF.',
       variant: 'warning',
@@ -156,7 +171,7 @@ async function handleDownloadPdf(): Promise<void> {
     <!-- Native <dialog> Overlays -->
     <DraftsDrawerDialog ref="draftsDialogRef" />
     <SavedClientsDialog ref="clientsDialogRef" />
-    <BackupRestoreDialog ref="backupDialogRef" />
+    <BackupRestoreDialog ref="backupDialogRef" :flush-persist="() => flushNow(true)" />
     <ConfirmDialog
       ref="confirmBlankDialogRef"
       title="Start a blank document?"

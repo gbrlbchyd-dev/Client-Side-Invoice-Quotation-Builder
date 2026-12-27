@@ -52,7 +52,7 @@ function onCurrencyChange(event: Event): void {
 }
 
 function setPaperSize(size: PaperSize): void {
-  documentStore.activeDocument.paperSize = size;
+  documentStore.setPaperSize(size);
 }
 </script>
 

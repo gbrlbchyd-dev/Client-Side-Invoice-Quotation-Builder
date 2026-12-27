@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useUiStore } from '../../stores/useUiStore';
-import { formatBytes } from '../../utils/storage';
+import { clearCorruptedBackup, formatBytes } from '../../utils/storage';
 
 const emit = defineEmits<{
   exportBackup: [];
@@ -17,6 +17,12 @@ const showQuotaBanner = computed(() => {
 });
 
 const isCritical = computed(() => uiStore.storageQuota.status === 'critical');
+
+function dismissRecovery(): void {
+  clearCorruptedBackup();
+  uiStore.setRecoveryNotice(null);
+  uiStore.refreshStorageQuota();
+}
 </script>
 
 <template>
@@ -36,7 +42,7 @@ const isCritical = computed(() => uiStore.storageQuota.status === 'critical');
         type="button"
         class="btn-ghost text-xs underline"
         style="color: inherit"
-        @click="uiStore.setRecoveryNotice(null)"
+        @click="dismissRecovery"
       >
         Dismiss
       </button>
