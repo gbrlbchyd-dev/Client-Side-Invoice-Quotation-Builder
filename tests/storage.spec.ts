@@ -178,6 +178,16 @@ describe('logo deduplication and corrupted backup cleanup', () => {
     expect(readBack.state?.drafts[2]?.sender.logoDataUrl).toBeNull();
   });
 
+  it('does not expand non-raster SVG data URLs from profile logos', () => {
+    const svgLogo = 'data:image/svg+xml;base64,PHN2Zy8+';
+    const state = makeSampleState();
+    state.businessProfile.logoDataUrl = svgLogo;
+    state.activeDocument.sender.logoDataUrl = LOGO_REF_SENTINEL;
+
+    const expanded = expandStateLogos(state) as PersistedStateV1;
+    expect(expanded.activeDocument.sender.logoDataUrl).toBe(LOGO_REF_SENTINEL);
+  });
+
   it('clears retained corrupted backup diagnostic key cleanly', () => {
     const store = createMemoryStorage({ [CORRUPTED_BACKUP_KEY]: '{broken' });
     clearCorruptedBackup(store);
