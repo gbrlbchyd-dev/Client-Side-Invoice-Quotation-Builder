@@ -134,7 +134,7 @@ function onTaxInclusiveChange(event: Event): void {
             class="w-4 h-4 rounded"
             @change="onTaxInclusiveChange"
           />
-          Prices already include tax (tax-inclusive calculation)
+          Prices already include tax (e.g. 1,120 incl. 12% VAT = 1,000 base + 120 tax)
         </label>
       </div>
 
@@ -210,7 +210,7 @@ function onTaxInclusiveChange(event: Event): void {
           type="text"
           inputmode="decimal"
           class="field-input tabular-data"
-          placeholder="0.00"
+          :placeholder="documentStore.currencyConfig.minorUnitDigits === 0 ? '0' : '0.00'"
           @input="onShippingInput"
           @blur="delete buffers['shipping']"
         />

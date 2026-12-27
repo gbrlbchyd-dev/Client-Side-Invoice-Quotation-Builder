@@ -28,6 +28,7 @@ import {
   calculateDocumentTotals,
   calculateDueDate,
   formatSequentialNumber,
+  rescaleMinorUnits,
 } from '../utils/calculations';
 import { getTodayIsoDate } from '../utils/formatting';
 import { useProfileStore } from './useProfileStore';
@@ -130,6 +131,28 @@ export const useDocumentStore = defineStore('document', () => {
   }
 
   function setCurrency(code: CurrencyCode): void {
+    const prevDigits = getCurrencyConfig(activeDocument.value.currencyCode).minorUnitDigits;
+    const nextDigits = getCurrencyConfig(code).minorUnitDigits;
+    if (prevDigits !== nextDigits) {
+      for (const item of activeDocument.value.items) {
+        item.unitPriceMinor = rescaleMinorUnits(item.unitPriceMinor, prevDigits, nextDigits);
+        if (item.discountType === 'fixed' && item.discountValue !== undefined) {
+          item.discountValue = rescaleMinorUnits(item.discountValue, prevDigits, nextDigits);
+        }
+      }
+      if (activeDocument.value.pricing.globalDiscountType === 'fixed') {
+        activeDocument.value.pricing.globalDiscountValue = rescaleMinorUnits(
+          activeDocument.value.pricing.globalDiscountValue,
+          prevDigits,
+          nextDigits,
+        );
+      }
+      activeDocument.value.pricing.shippingMinor = rescaleMinorUnits(
+        activeDocument.value.pricing.shippingMinor,
+        prevDigits,
+        nextDigits,
+      );
+    }
     activeDocument.value.currencyCode = code;
     touchActive();
   }

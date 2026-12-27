@@ -116,7 +116,7 @@ defineExpose({ open, close });
     >
       <div>
         <h2 :id="titleId" class="text-base font-semibold tracking-tight">Backup &amp; Restore</h2>
-        <p class="text-xs" style="color: var(--text-muted)">
+        <p class="text-xs" style="color: var(--text-secondary)">
           Portable JSON backup for switching devices without an account
         </p>
       </div>
@@ -150,7 +150,7 @@ defineExpose({ open, close });
             :style="{ width: `${Math.max(2, quotaPercent)}%`, backgroundColor: barColor }"
           />
         </div>
-        <p class="text-[11px]" style="color: var(--text-muted)">
+        <p class="text-[11px]" style="color: var(--text-secondary)">
           Currently storing {{ documentStore.drafts.length }} draft(s) and
           {{ profileStore.savedClients.length }} saved client(s) locally.
         </p>

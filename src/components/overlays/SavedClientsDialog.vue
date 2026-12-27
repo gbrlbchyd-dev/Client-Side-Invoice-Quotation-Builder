@@ -113,7 +113,7 @@ defineExpose({ open, close });
     >
       <div>
         <h2 :id="titleId" class="text-base font-semibold tracking-tight">Saved Clients</h2>
-        <p class="text-xs" style="color: var(--text-muted)">
+        <p class="text-xs" style="color: var(--text-secondary)">
           Reusable client directory stored locally
         </p>
       </div>
@@ -182,7 +182,7 @@ defineExpose({ open, close });
 
       <!-- Directory List -->
       <div class="space-y-2.5">
-        <p v-if="profileStore.savedClients.length === 0" class="text-xs text-center py-6" style="color: var(--text-muted)">
+        <p v-if="profileStore.savedClients.length === 0" class="text-xs text-center py-6" style="color: var(--text-secondary)">
           No saved clients yet. Add one above or from the main editor.
         </p>
 
@@ -199,7 +199,7 @@ defineExpose({ open, close });
             <p v-if="client.company && client.name" class="text-xs truncate" style="color: var(--text-secondary)">
               {{ client.name }}
             </p>
-            <p class="text-xs truncate" style="color: var(--text-muted)">
+            <p class="text-xs truncate" style="color: var(--text-secondary)">
               {{ [client.email, client.phone].filter(Boolean).join(' · ') || 'No contact info' }}
             </p>
           </div>

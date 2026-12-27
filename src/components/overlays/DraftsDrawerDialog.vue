@@ -102,7 +102,7 @@ defineExpose({ open, close });
     >
       <div>
         <h2 :id="titleId" class="text-base font-semibold tracking-tight">Saved Drafts</h2>
-        <p class="text-xs" style="color: var(--text-muted)">
+        <p class="text-xs" style="color: var(--text-secondary)">
           {{ documentStore.drafts.length }} stored locally in this browser
         </p>
       </div>
@@ -190,7 +190,7 @@ defineExpose({ open, close });
         <p class="text-sm font-medium">
           {{ documentStore.drafts.length === 0 ? 'No saved drafts yet' : 'No matching drafts' }}
         </p>
-        <p class="text-xs" style="color: var(--text-muted)">
+        <p class="text-xs" style="color: var(--text-secondary)">
           {{
             documentStore.drafts.length === 0
               ? 'Save your active invoice or quotation to duplicate, filter, or convert later.'
@@ -236,7 +236,7 @@ defineExpose({ open, close });
             <p class="text-sm font-semibold truncate">
               {{ draft.title || draft.client.company || draft.client.name || 'Untitled document' }}
             </p>
-            <p class="text-xs truncate" style="color: var(--text-muted)">
+            <p class="text-xs truncate" style="color: var(--text-secondary)">
               {{ draft.client.company || draft.client.name || 'No client yet' }} ·
               {{ formatDateDisplay(draft.issueDate, draft.dateDisplayFormat) }}
             </p>

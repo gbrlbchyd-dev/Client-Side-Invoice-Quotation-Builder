@@ -157,7 +157,7 @@ const lineCalcMap = computed(() => buildLineCalcMap(props.totals));
           <tr v-if="props.doc.items.length === 0">
             <td
               :colspan="props.doc.disclosure.showLineDiscounts ? 5 : 4"
-              class="py-6 text-center text-xs text-slate-400 border border-slate-300"
+              class="py-6 text-center text-xs text-slate-600 border border-slate-300"
             >
               No line items added yet.
             </td>
