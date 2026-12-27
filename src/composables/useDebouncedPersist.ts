@@ -5,6 +5,7 @@ import { useUiStore } from '../stores/useUiStore';
 import {
   STATE_STORAGE_KEY,
   THEME_STORAGE_KEY,
+  type StorageWriteResult,
   safeReadStorageState,
   safeWriteStorageState,
 } from '../utils/storage';
@@ -16,7 +17,9 @@ const PERSIST_DEBOUNCE_MS = 300;
  * state changes atomically with a 300 ms debounce (Doherty Threshold < 100 ms UI updates).
  * Also flushes immediately on `pagehide`/`visibilitychange` and syncs across browser tabs.
  */
-export function useDebouncedPersist(): { flushNow: () => void } {
+export function useDebouncedPersist(): {
+  flushNow: (force?: boolean) => StorageWriteResult | null;
+} {
   const documentStore = useDocumentStore();
   const profileStore = useProfileStore();
   const uiStore = useUiStore();
@@ -24,13 +27,14 @@ export function useDebouncedPersist(): { flushNow: () => void } {
   let timerId: number | null = null;
   let dirty = false;
   let isHydrating = false;
+  let warnedUnavailable = false;
 
-  function flushNow(): void {
+  function flushNow(force = false): StorageWriteResult | null {
     if (timerId !== null) {
       window.clearTimeout(timerId);
       timerId = null;
     }
-    if (!dirty || isHydrating) return;
+    if ((!dirty && !force) || isHydrating) return null;
     dirty = false;
 
     const result = safeWriteStorageState(documentStore.serializeState());
@@ -41,9 +45,18 @@ export function useDebouncedPersist(): { flushNow: () => void } {
         variant: 'error',
         durationMs: 0,
       });
-      return;
+      return result;
+    }
+    if (result.unavailable && !warnedUnavailable) {
+      warnedUnavailable = true;
+      uiStore.pushToast({
+        text: 'Browser storage is unavailable. Changes will stay in memory — download a JSON backup before closing this tab.',
+        variant: 'warning',
+        durationMs: 0,
+      });
     }
     uiStore.refreshStorageQuota();
+    return result;
   }
 
   function schedulePersist(): void {
@@ -52,7 +65,9 @@ export function useDebouncedPersist(): { flushNow: () => void } {
     if (timerId !== null) {
       window.clearTimeout(timerId);
     }
-    timerId = window.setTimeout(flushNow, PERSIST_DEBOUNCE_MS);
+    timerId = window.setTimeout(() => {
+      flushNow();
+    }, PERSIST_DEBOUNCE_MS);
   }
 
   function hydrateFromStorage(): void {
@@ -85,6 +100,14 @@ export function useDebouncedPersist(): { flushNow: () => void } {
       return;
     }
     if (event.key !== STATE_STORAGE_KEY) return;
+    if (dirty) {
+      uiStore.pushToast({
+        text: 'Another tab updated saved data. Reload to pull those changes without losing current edits.',
+        variant: 'info',
+        durationMs: 6000,
+      });
+      return;
+    }
     const read = safeReadStorageState();
     if (!read.state) return;
     isHydrating = true;
@@ -100,6 +123,10 @@ export function useDebouncedPersist(): { flushNow: () => void } {
     if (document.visibilityState === 'hidden') {
       flushNow();
     }
+  }
+
+  function handlePageHide(): void {
+    flushNow();
   }
 
   const stopWatching = watch(
@@ -118,7 +145,7 @@ export function useDebouncedPersist(): { flushNow: () => void } {
     uiStore.hydrateTheme();
     hydrateFromStorage();
     window.addEventListener('storage', handleStorageEvent);
-    window.addEventListener('pagehide', flushNow);
+    window.addEventListener('pagehide', handlePageHide);
     document.addEventListener('visibilitychange', handleVisibilityChange);
   });
 
@@ -126,7 +153,7 @@ export function useDebouncedPersist(): { flushNow: () => void } {
     flushNow();
     stopWatching();
     window.removeEventListener('storage', handleStorageEvent);
-    window.removeEventListener('pagehide', flushNow);
+    window.removeEventListener('pagehide', handlePageHide);
     document.removeEventListener('visibilitychange', handleVisibilityChange);
   });
 

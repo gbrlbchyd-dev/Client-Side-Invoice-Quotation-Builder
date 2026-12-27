@@ -179,6 +179,8 @@ function validateSavedClient(raw: unknown): ValidationResult<SavedClient> {
   };
 }
 
+const MAX_LINE_ITEM_QUANTITY = 1_000_000_000;
+
 function validateLineItem(raw: unknown): ValidationResult<LineItem> {
   if (!isPlainRecord(raw)) return { ok: false, error: 'Line item must be an object.' };
   const id = readString(raw, 'id', '', 120);
@@ -192,7 +194,7 @@ function validateLineItem(raw: unknown): ValidationResult<LineItem> {
       id,
       description: readString(raw, 'description', '', 400),
       details: readOptionalString(raw, 'details', 1000),
-      quantity: readNonNegativeNumber(raw, 'quantity', 0),
+      quantity: Math.min(MAX_LINE_ITEM_QUANTITY, readNonNegativeNumber(raw, 'quantity', 0)),
       unit: readOptionalString(raw, 'unit', 40),
       unitPriceMinor: readNonNegativeInt(raw, 'unitPriceMinor', 0),
       discountType,

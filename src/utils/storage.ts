@@ -5,6 +5,9 @@ export const STATE_STORAGE_KEY = 'invq:state:v1';
 export const THEME_STORAGE_KEY = 'invq:theme';
 export const CORRUPTED_BACKUP_KEY = 'invq:corrupted-backup';
 
+/** Internal disk-only sentinel replacing duplicated draft logos that match businessProfile.logoDataUrl. */
+export const LOGO_REF_SENTINEL = '__ref:profile__';
+
 /** Conservative 5 MB browser localStorage budget in bytes. */
 export const ESTIMATED_QUOTA_BYTES = 5 * 1024 * 1024;
 export const WARNING_USAGE_RATIO = 0.75;
@@ -40,6 +43,59 @@ function getDefaultStorage(): StorageLike | null {
   } catch {
     return null;
   }
+}
+
+/**
+ * Replaces sender.logoDataUrl copies identical to businessProfile.logoDataUrl
+ * with a tiny sentinel before persisting to localStorage, preventing 5 MB quota bloat.
+ */
+export function compactStateLogos(state: PersistedStateV1): PersistedStateV1 {
+  const profileLogo = state.businessProfile.logoDataUrl;
+  if (!profileLogo) return state;
+
+  const compactDoc = (doc: PersistedStateV1['activeDocument']) =>
+    doc.sender.logoDataUrl === profileLogo
+      ? { ...doc, sender: { ...doc.sender, logoDataUrl: LOGO_REF_SENTINEL } }
+      : doc;
+
+  return {
+    ...state,
+    activeDocument: compactDoc(state.activeDocument),
+    drafts: state.drafts.map(compactDoc),
+  };
+}
+
+/**
+ * Expands LOGO_REF_SENTINEL back into businessProfile.logoDataUrl before schema validation.
+ */
+export function expandStateLogos(raw: unknown): unknown {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return raw;
+  const obj = raw as Record<string, unknown>;
+  const profile = obj['businessProfile'];
+  const profileLogo =
+    profile && typeof profile === 'object' && !Array.isArray(profile)
+      ? (profile as Record<string, unknown>)['logoDataUrl']
+      : null;
+
+  if (typeof profileLogo !== 'string' || !profileLogo.startsWith('data:image/')) {
+    return raw;
+  }
+
+  const expandDoc = (doc: unknown): unknown => {
+    if (!doc || typeof doc !== 'object' || Array.isArray(doc)) return doc;
+    const d = doc as Record<string, unknown>;
+    const sender = d['sender'];
+    if (!sender || typeof sender !== 'object' || Array.isArray(sender)) return doc;
+    const s = sender as Record<string, unknown>;
+    if (s['logoDataUrl'] !== LOGO_REF_SENTINEL) return doc;
+    return { ...d, sender: { ...s, logoDataUrl: profileLogo } };
+  };
+
+  return {
+    ...obj,
+    activeDocument: expandDoc(obj['activeDocument']),
+    drafts: Array.isArray(obj['drafts']) ? obj['drafts'].map(expandDoc) : obj['drafts'],
+  };
 }
 
 /**
@@ -108,7 +164,7 @@ function isQuotaExceededError(err: unknown): boolean {
 }
 
 /**
- * Safely reads, parses, and validates the versioned state envelope from localStorage.
+ * Safely reads, expands deduplicated logos, parses, and validates the versioned state envelope.
  * Corrupted payloads are backed up best-effort under `invq:corrupted-backup` before recovery.
  */
 export function safeReadStorageState(storage?: StorageLike | null): StorageReadResult {
@@ -134,7 +190,7 @@ export function safeReadStorageState(storage?: StorageLike | null): StorageReadR
   }
 
   try {
-    const parsed: unknown = JSON.parse(raw);
+    const parsed: unknown = expandStateLogos(JSON.parse(raw));
     const validated = validatePersistedState(parsed);
     if (!validated.ok) {
       backupCorruptedRaw(target, raw);
@@ -159,15 +215,28 @@ export function safeReadStorageState(storage?: StorageLike | null): StorageReadR
 
 function backupCorruptedRaw(storage: StorageLike, raw: string): void {
   try {
-    // Only keep up to 500 KB of raw diagnostic backup to avoid wasting quota.
-    storage.setItem(CORRUPTED_BACKUP_KEY, raw.slice(0, 500_000));
+    // Keep at most 100k UTF-16 code units (~200 KB) to avoid crowding the 5 MB quota.
+    storage.setItem(CORRUPTED_BACKUP_KEY, raw.slice(0, 100_000));
   } catch {
     // Best-effort only.
   }
 }
 
 /**
- * Safely serializes and writes the versioned state envelope to localStorage.
+ * Removes any retained diagnostic corrupted-state backup to reclaim quota.
+ */
+export function clearCorruptedBackup(storage?: StorageLike | null): void {
+  const target = storage === undefined ? getDefaultStorage() : storage;
+  if (!target) return;
+  try {
+    target.removeItem(CORRUPTED_BACKUP_KEY);
+  } catch {
+    // Best-effort only.
+  }
+}
+
+/**
+ * Safely deduplicates logos, serializes, and writes the versioned state envelope to localStorage.
  */
 export function safeWriteStorageState(
   state: PersistedStateV1,
@@ -179,7 +248,7 @@ export function safeWriteStorageState(
   }
 
   try {
-    const serialized = JSON.stringify(state);
+    const serialized = JSON.stringify(compactStateLogos(state));
     target.setItem(STATE_STORAGE_KEY, serialized);
     return { ok: true, quotaExceeded: false, unavailable: false };
   } catch (err) {

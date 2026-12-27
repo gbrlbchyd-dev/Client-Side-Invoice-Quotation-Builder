@@ -16,7 +16,7 @@ import { useDocumentStore } from './stores/useDocumentStore';
 import { useUiStore } from './stores/useUiStore';
 import { downloadDocumentPdf, printDocument } from './utils/pdfExport';
 
-useDebouncedPersist();
+const { flushNow } = useDebouncedPersist();
 
 const documentStore = useDocumentStore();
 const uiStore = useUiStore();
@@ -171,7 +171,7 @@ async function handleDownloadPdf(): Promise<void> {
     <!-- Native <dialog> Overlays -->
     <DraftsDrawerDialog ref="draftsDialogRef" />
     <SavedClientsDialog ref="clientsDialogRef" />
-    <BackupRestoreDialog ref="backupDialogRef" />
+    <BackupRestoreDialog ref="backupDialogRef" :flush-persist="() => flushNow(true)" />
     <ConfirmDialog
       ref="confirmBlankDialogRef"
       title="Start a blank document?"

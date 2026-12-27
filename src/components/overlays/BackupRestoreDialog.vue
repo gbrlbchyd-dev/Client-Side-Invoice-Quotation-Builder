@@ -10,7 +10,11 @@ import {
   validateBackupPayload,
 } from '../../utils/backupSchema';
 import { getTodayIsoDate, sanitizeFilename } from '../../utils/formatting';
-import { formatBytes } from '../../utils/storage';
+import { clearCorruptedBackup, formatBytes, type StorageWriteResult } from '../../utils/storage';
+
+const props = defineProps<{
+  flushPersist?: () => StorageWriteResult | null;
+}>();
 
 const titleId = useId();
 const fileInputId = useId();
@@ -55,6 +59,8 @@ function clearPending(): void {
 function handleExport(): void {
   const payload = documentStore.exportFullBackup();
   downloadJsonBackup(payload, `ledgercraft-backup-${sanitizeFilename(getTodayIsoDate())}.json`);
+  clearCorruptedBackup();
+  uiStore.refreshStorageQuota();
   uiStore.pushToast({ text: 'JSON backup downloaded.', variant: 'success' });
 }
 
@@ -95,6 +101,12 @@ function applyImport(): void {
   const res = documentStore.importFullBackup(pendingRaw.value, strategy.value);
   if (!res.ok) {
     importError.value = res.message;
+    return;
+  }
+  const writeRes = props.flushPersist?.();
+  if (writeRes && writeRes.quotaExceeded) {
+    importError.value =
+      'Backup loaded into memory, but browser storage is full. Delete old drafts or compress logos before closing this tab.';
     return;
   }
   uiStore.refreshStorageQuota();
