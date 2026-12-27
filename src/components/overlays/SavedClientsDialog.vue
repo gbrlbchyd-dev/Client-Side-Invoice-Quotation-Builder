@@ -6,6 +6,12 @@ import { useUiStore } from '../../stores/useUiStore';
 import type { SavedClient } from '../../types/profile';
 
 const titleId = useId();
+const nameFieldId = useId();
+const companyFieldId = useId();
+const emailFieldId = useId();
+const phoneFieldId = useId();
+const taxFieldId = useId();
+const addressFieldId = useId();
 const dialogRef = ref<HTMLDialogElement | null>(null);
 const editingId = ref<string | null>(null);
 const inlineMessage = ref<string | null>(null);
@@ -165,12 +171,30 @@ defineExpose({ open, close });
         </div>
 
         <div class="grid gap-2.5 sm:grid-cols-2">
-          <input v-model="form.name" type="text" class="field-input text-xs" placeholder="Contact name" aria-label="Contact name" />
-          <input v-model="form.company" type="text" class="field-input text-xs" placeholder="Company" aria-label="Company" />
-          <input v-model="form.email" type="email" class="field-input text-xs" placeholder="Email" aria-label="Email" />
-          <input v-model="form.phone" type="tel" class="field-input text-xs" placeholder="Phone" aria-label="Phone" />
-          <input v-model="form.taxId" type="text" class="field-input text-xs sm:col-span-2" placeholder="Tax ID / TIN (optional)" aria-label="Tax ID" />
-          <textarea v-model="form.address" rows="2" class="field-input text-xs sm:col-span-2 resize-y" placeholder="Billing address" aria-label="Billing address" />
+          <div>
+            <label :for="nameFieldId" class="field-label">Contact Name</label>
+            <input :id="nameFieldId" v-model="form.name" type="text" class="field-input text-xs" placeholder="e.g. Elena Reyes" />
+          </div>
+          <div>
+            <label :for="companyFieldId" class="field-label">Company</label>
+            <input :id="companyFieldId" v-model="form.company" type="text" class="field-input text-xs" placeholder="e.g. Harborview Coffee" />
+          </div>
+          <div>
+            <label :for="emailFieldId" class="field-label">Email</label>
+            <input :id="emailFieldId" v-model="form.email" type="email" class="field-input text-xs" placeholder="billing@client.com" />
+          </div>
+          <div>
+            <label :for="phoneFieldId" class="field-label">Phone</label>
+            <input :id="phoneFieldId" v-model="form.phone" type="tel" class="field-input tabular-data text-xs" placeholder="+63 918 555 0198" />
+          </div>
+          <div class="sm:col-span-2">
+            <label :for="taxFieldId" class="field-label">Tax ID / TIN (optional)</label>
+            <input :id="taxFieldId" v-model="form.taxId" type="text" class="field-input tabular-data text-xs" placeholder="Client TIN / VAT ID" />
+          </div>
+          <div class="sm:col-span-2">
+            <label :for="addressFieldId" class="field-label">Billing Address</label>
+            <textarea :id="addressFieldId" v-model="form.address" rows="2" class="field-input text-xs resize-y" placeholder="Street, City, Postal Code" />
+          </div>
         </div>
 
         <div class="flex justify-end">

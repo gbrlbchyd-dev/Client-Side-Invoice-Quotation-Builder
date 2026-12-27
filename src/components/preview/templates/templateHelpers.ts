@@ -21,6 +21,26 @@ export function getTotalLabel(doc: DocumentModel): string {
   return doc.mode === 'invoice' ? 'Total Due' : 'Quoted Total';
 }
 
+export function getRecipientHeading(doc: DocumentModel): string {
+  return doc.mode === 'invoice' ? 'Bill To' : 'Prepared For';
+}
+
+export function getRateColumnLabel(): string {
+  return 'Unit Price';
+}
+
+export function getDiscountColumnLabel(): string {
+  return 'Discount';
+}
+
+export function getPaymentHeading(): string {
+  return 'Payment Details';
+}
+
+export function getTermsHeading(): string {
+  return 'Terms & Conditions';
+}
+
 export function buildLineCalcMap(totals: DocumentTotals): Map<string, LineItemCalculation> {
   const map = new Map<string, LineItemCalculation>();
   for (const res of totals.lineResults) {

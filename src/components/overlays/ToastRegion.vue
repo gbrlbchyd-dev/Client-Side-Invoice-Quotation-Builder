@@ -175,7 +175,7 @@ onUnmounted(() => {
             <button
               v-if="toast.action"
               type="button"
-              class="btn-ghost min-h-8 px-2 text-xs font-semibold underline"
+              class="btn-ghost min-h-11 sm:min-h-8 px-2 text-xs font-semibold underline"
               style="color: var(--brand-accent)"
               @click="handleAction(toast)"
             >
@@ -183,7 +183,7 @@ onUnmounted(() => {
             </button>
             <button
               type="button"
-              class="btn-ghost min-h-8 min-w-8 px-1.5 text-xs"
+              class="btn-ghost min-h-11 min-w-11 sm:min-h-8 sm:min-w-8 px-1.5 text-xs"
               :aria-label="`Dismiss notification: ${toast.text}`"
               @click="handleDismiss(toast.id)"
             >

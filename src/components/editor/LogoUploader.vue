@@ -123,7 +123,7 @@ function removeLogo(): void {
     <div v-if="props.modelValue" class="flex justify-center">
       <button
         type="button"
-        class="text-[0.6875rem] font-medium cursor-pointer underline underline-offset-2"
+        class="min-h-11 sm:min-h-6 px-2 text-[0.6875rem] font-medium cursor-pointer underline underline-offset-2"
         style="color: var(--status-danger)"
         @click="removeLogo"
       >

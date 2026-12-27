@@ -247,16 +247,16 @@ defineExpose({ open, close });
         </div>
 
         <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t" style="border-color: var(--border-subtle)">
-          <button type="button" class="btn-secondary min-h-9 px-3 text-xs" @click="handleLoad(draft)">
+          <button type="button" class="btn-secondary min-h-11 sm:min-h-9 px-3 text-xs" @click="handleLoad(draft)">
             Open
           </button>
-          <button type="button" class="btn-ghost min-h-9 text-xs" @click="handleDuplicate(draft)">
+          <button type="button" class="btn-ghost min-h-11 sm:min-h-9 text-xs" @click="handleDuplicate(draft)">
             Duplicate
           </button>
           <button
             v-if="draft.mode === 'quotation'"
             type="button"
-            class="btn-ghost min-h-9 text-xs font-semibold"
+            class="btn-ghost min-h-11 sm:min-h-9 text-xs font-semibold"
             style="color: var(--brand-accent)"
             @click="handleConvert(draft)"
           >
@@ -264,7 +264,7 @@ defineExpose({ open, close });
           </button>
           <button
             type="button"
-            class="btn-ghost min-h-9 text-xs ml-auto"
+            class="btn-ghost min-h-11 sm:min-h-9 text-xs ml-auto"
             style="color: var(--status-danger)"
             @click="handleDelete(draft)"
           >

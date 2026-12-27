@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useId } from 'vue';
+import { computed, nextTick, ref, useId } from 'vue';
 import { useLineItemReorder } from '../../composables/useLineItemReorder';
 import { useDocumentStore } from '../../stores/useDocumentStore';
 import { useUiStore } from '../../stores/useUiStore';
@@ -19,6 +19,7 @@ const uiStore = useUiStore();
 
 const detailsToggleId = useId();
 const discountToggleId = useId();
+const addBtnRef = ref<HTMLButtonElement | null>(null);
 
 const {
   draggedIndex,
@@ -102,9 +103,52 @@ function onDiscountTypeChange(item: LineItem, event: Event): void {
   delete activeBuffers.value[bufferKey(item.id, 'discount')];
 }
 
+function getQuantityDisplay(item: LineItem): string {
+  const key = bufferKey(item.id, 'qty');
+  if (key in activeBuffers.value) return activeBuffers.value[key] ?? '';
+  return String(item.quantity);
+}
+
 function onQuantityInput(item: LineItem, event: Event): void {
   const raw = (event.target as HTMLInputElement).value;
+  activeBuffers.value[bufferKey(item.id, 'qty')] = raw;
   item.quantity = parseQuantity(raw);
+}
+
+function onQuantityBlur(item: LineItem): void {
+  delete activeBuffers.value[bufferKey(item.id, 'qty')];
+}
+
+async function handleAddItem(): Promise<void> {
+  const created = documentStore.addLineItem();
+  await nextTick();
+  const input = document.getElementById(`item-desc-${created.id}`) as HTMLInputElement | null;
+  input?.focus();
+}
+
+async function handleRemoveItem(item: LineItem, index: number): Promise<void> {
+  const label = item.description.trim() || `Item ${index + 1}`;
+  if (!documentStore.removeLineItem(item.id)) return;
+  uiStore.pushToast({
+    text: `Removed "${label}".`,
+    variant: 'info',
+    durationMs: 5000,
+    action: {
+      label: 'Undo',
+      handler: () => {
+        documentStore.undoLastDeletion();
+      },
+    },
+  });
+  await nextTick();
+  const items = documentStore.activeDocument.items;
+  const fallback = items[Math.min(index, items.length - 1)];
+  if (fallback) {
+    const descEl = document.getElementById(`item-desc-${fallback.id}`) as HTMLInputElement | null;
+    descEl?.focus();
+  } else {
+    addBtnRef.value?.focus();
+  }
 }
 
 function handleClearAll(): void {
@@ -255,13 +299,13 @@ function itemNetFormatted(itemId: string): string {
             <label :for="`item-qty-${item.id}`" class="field-label text-xs">Qty</label>
             <input
               :id="`item-qty-${item.id}`"
-              :value="item.quantity"
-              type="number"
-              min="0"
-              step="any"
+              :value="getQuantityDisplay(item)"
+              type="text"
               inputmode="decimal"
               class="field-input tabular-data"
+              placeholder="1"
               @input="onQuantityInput(item, $event)"
+              @blur="onQuantityBlur(item)"
             />
           </div>
 
@@ -379,7 +423,7 @@ function itemNetFormatted(itemId: string): string {
               class="btn-ghost text-xs"
               style="color: var(--status-danger)"
               :aria-label="`Delete item ${index + 1}`"
-              @click="documentStore.removeLineItem(item.id)"
+              @click="handleRemoveItem(item, index)"
             >
               Delete
             </button>
@@ -397,10 +441,11 @@ function itemNetFormatted(itemId: string): string {
 
     <!-- Fitts's Law: generous full-width >=44px primary add action -->
     <button
+      ref="addBtnRef"
       type="button"
       class="btn-secondary w-full min-h-11 font-medium border-dashed"
       style="border-color: var(--border-strong); color: var(--text-primary)"
-      @click="documentStore.addLineItem()"
+      @click="handleAddItem"
     >
       <svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor" class="w-4 h-4">
         <path
