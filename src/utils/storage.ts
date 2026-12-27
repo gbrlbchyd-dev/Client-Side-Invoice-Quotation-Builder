@@ -1,5 +1,5 @@
 import type { PersistedStateV1, StorageQuotaInfo, StorageQuotaStatus } from '../types/storage';
-import { validatePersistedState } from './backupSchema';
+import { isSafeLogoDataUrl, validatePersistedState } from './backupSchema';
 
 export const STATE_STORAGE_KEY = 'invq:state:v1';
 export const THEME_STORAGE_KEY = 'invq:theme';
@@ -77,7 +77,7 @@ export function expandStateLogos(raw: unknown): unknown {
       ? (profile as Record<string, unknown>)['logoDataUrl']
       : null;
 
-  if (typeof profileLogo !== 'string' || !profileLogo.startsWith('data:image/')) {
+  if (!isSafeLogoDataUrl(profileLogo)) {
     return raw;
   }
 
