@@ -15,64 +15,63 @@ const themeLabel = computed(() => {
 <template>
   <header
     class="border-b px-4 py-3 sm:px-6 flex flex-wrap items-center justify-between gap-3"
-    style="background-color: var(--surface-panel); border-color: var(--border-subtle)"
+    style="background-color: var(--bg-surface); border-color: var(--border-hairline)"
   >
-    <div class="flex items-center gap-3 min-w-0">
-      <img src="/favicon.svg" alt="" width="32" height="32" class="shrink-0 rounded-lg" />
-      <div class="min-w-0">
-        <div class="flex items-center gap-2 flex-wrap">
-          <h1 class="text-sm sm:text-base font-semibold tracking-tight truncate">
-            LedgerCraft
-          </h1>
-          <span
-            v-if="documentStore.activeDocument.isSample"
-            class="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium"
-            style="
-              background-color: var(--brand-accent-soft);
-              color: var(--brand-accent);
-              border: 1px solid color-mix(in srgb, var(--brand-accent) 30%, transparent);
-            "
-          >
-            Sample
-          </span>
-        </div>
-        <p class="text-xs flex items-center gap-1.5" style="color: var(--text-secondary)">
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 20 20"
-            fill="currentColor"
-            class="w-3.5 h-3.5 shrink-0"
-            style="color: var(--brand-accent)"
-          >
-            <path
-              fill-rule="evenodd"
-              d="M10 1a4.5 4.5 0 0 0-4.5 4.5V9H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-.5V5.5A4.5 4.5 0 0 0 10 1Zm3 8V5.5a3 3 0 1 0-6 0V9h6Z"
-              clip-rule="evenodd"
-            />
-          </svg>
-          <span class="truncate">Your data never leaves this browser</span>
-        </p>
+    <div class="flex flex-wrap items-baseline gap-x-4 gap-y-1 min-w-0">
+      <div class="flex items-center gap-2">
+        <h1 class="text-base font-semibold leading-none" style="color: var(--text-primary)">
+          LedgerCraft
+        </h1>
+        <span
+          v-if="documentStore.activeDocument.isSample"
+          class="tabular-data text-[0.6875rem] font-medium uppercase tracking-wider px-1.5 py-0.5 rounded"
+          style="background-color: var(--bg-subtle); color: var(--text-secondary)"
+        >
+          Sample
+        </span>
       </div>
+
+      <p
+        class="text-xs flex items-center gap-1.5"
+        style="color: var(--text-secondary)"
+      >
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 16 16"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.35"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          class="w-3.5 h-3.5 shrink-0"
+          style="color: var(--text-muted)"
+        >
+          <rect x="3" y="7" width="10" height="6.5" rx="1.25" />
+          <path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" />
+        </svg>
+        <span class="truncate">Your data never leaves this browser</span>
+      </p>
     </div>
 
     <div class="flex items-center gap-2 sm:gap-3">
-      <!-- Dual Document Mode Segmented Control -->
+      <!-- Restrained dual-mode segmented control -->
       <div
         role="group"
         aria-label="Document type"
-        class="inline-flex rounded-lg p-1 border"
-        style="
-          background-color: var(--surface-elevated);
-          border-color: var(--border-subtle);
-        "
+        class="inline-flex rounded-md p-0.5 border"
+        style="background-color: var(--bg-subtle); border-color: var(--border-hairline)"
       >
         <button
           type="button"
-          class="min-h-9 sm:min-h-8 px-3 rounded-md text-xs sm:text-sm font-semibold cursor-pointer transition-colors"
+          class="min-h-9 sm:min-h-8 px-3 rounded-[0.3rem] text-xs sm:text-sm font-medium cursor-pointer transition-colors"
           :aria-pressed="documentStore.activeDocument.mode === 'invoice'"
           :style="
             documentStore.activeDocument.mode === 'invoice'
-              ? { backgroundColor: 'var(--brand-accent)', color: 'var(--brand-accent-ink)' }
+              ? {
+                  backgroundColor: 'var(--bg-surface)',
+                  color: 'var(--text-primary)',
+                  boxShadow: '0 1px 2px rgb(20 20 19 / 0.08)',
+                }
               : { color: 'var(--text-secondary)' }
           "
           @click="documentStore.setMode('invoice')"
@@ -81,11 +80,15 @@ const themeLabel = computed(() => {
         </button>
         <button
           type="button"
-          class="min-h-9 sm:min-h-8 px-3 rounded-md text-xs sm:text-sm font-semibold cursor-pointer transition-colors"
+          class="min-h-9 sm:min-h-8 px-3 rounded-[0.3rem] text-xs sm:text-sm font-medium cursor-pointer transition-colors"
           :aria-pressed="documentStore.activeDocument.mode === 'quotation'"
           :style="
             documentStore.activeDocument.mode === 'quotation'
-              ? { backgroundColor: 'var(--brand-accent)', color: 'var(--brand-accent-ink)' }
+              ? {
+                  backgroundColor: 'var(--bg-surface)',
+                  color: 'var(--text-primary)',
+                  boxShadow: '0 1px 2px rgb(20 20 19 / 0.08)',
+                }
               : { color: 'var(--text-secondary)' }
           "
           @click="documentStore.setMode('quotation')"
@@ -96,7 +99,7 @@ const themeLabel = computed(() => {
 
       <button
         type="button"
-        class="btn-secondary min-h-11 px-3 text-xs sm:text-sm"
+        class="btn-ghost min-h-11 px-2.5 text-xs sm:text-sm"
         :aria-label="`Switch workspace theme (current: ${themeLabel})`"
         :title="`Theme: ${themeLabel} — click to cycle System / Dark / Light`"
         @click="uiStore.cycleThemeMode()"

@@ -114,7 +114,7 @@ function onTaxInclusiveChange(event: Event): void {
           :value="taxRateDisplay()"
           type="text"
           inputmode="decimal"
-          class="field-input tabular-nums"
+          class="field-input tabular-data"
           placeholder="0"
           @input="onTaxRateInput"
           @blur="delete buffers['taxRate']"
@@ -160,7 +160,7 @@ function onTaxInclusiveChange(event: Event): void {
           :value="globalDiscountDisplay()"
           type="text"
           inputmode="decimal"
-          class="field-input tabular-nums"
+          class="field-input tabular-data"
           placeholder="0"
           @input="onGlobalDiscountInput"
           @blur="delete buffers['globalDiscount']"
@@ -209,7 +209,7 @@ function onTaxInclusiveChange(event: Event): void {
           :value="shippingDisplay()"
           type="text"
           inputmode="decimal"
-          class="field-input tabular-nums"
+          class="field-input tabular-data"
           placeholder="0.00"
           @input="onShippingInput"
           @blur="delete buffers['shipping']"
@@ -241,34 +241,31 @@ function onTaxInclusiveChange(event: Event): void {
       </div>
     </div>
 
-    <!-- Live compact totals confirmation inside editor -->
+    <!-- Flat editorial ledger totals bar -->
     <div
-      class="rounded-lg border p-3.5 flex items-center justify-between gap-4 tabular-nums"
-      style="
-        background-color: var(--brand-accent-soft);
-        border-color: color-mix(in srgb, var(--brand-accent) 28%, transparent);
-      "
+      class="rounded-md border px-4 py-3 flex items-center justify-between gap-4"
+      style="background-color: var(--bg-subtle); border-color: var(--border-hairline)"
     >
       <div class="text-xs space-y-0.5" style="color: var(--text-secondary)">
         <p>
-          Subtotal:
-          <strong style="color: var(--text-primary)">
+          Subtotal
+          <strong class="tabular-data ml-1" style="color: var(--text-primary)">
             {{ formatCurrency(documentStore.totals.subtotalMinor, documentStore.activeDocument.currencyCode) }}
           </strong>
         </p>
         <p v-if="documentStore.totals.taxMinor > 0">
           {{ documentStore.activeDocument.pricing.taxLabel }}
-          ({{ documentStore.activeDocument.pricing.taxMode }}):
-          <strong style="color: var(--text-primary)">
+          ({{ documentStore.activeDocument.pricing.taxMode }})
+          <strong class="tabular-data ml-1" style="color: var(--text-primary)">
             {{ formatCurrency(documentStore.totals.taxMinor, documentStore.activeDocument.currencyCode) }}
           </strong>
         </p>
       </div>
       <div class="text-right">
-        <span class="block text-[11px] uppercase tracking-wider font-semibold" style="color: var(--brand-accent)">
+        <span class="block text-[0.6875rem] uppercase tracking-wider font-medium" style="color: var(--text-secondary)">
           {{ documentStore.activeDocument.mode === 'invoice' ? 'Total Due' : 'Quoted Total' }}
         </span>
-        <span class="text-lg font-bold tracking-tight" style="color: var(--text-primary)">
+        <span class="tabular-data text-lg font-semibold tracking-tight" style="color: var(--text-primary)">
           {{ formatCurrency(documentStore.totals.grandTotalMinor, documentStore.activeDocument.currencyCode) }}
         </span>
       </div>

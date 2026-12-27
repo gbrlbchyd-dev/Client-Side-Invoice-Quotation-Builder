@@ -124,7 +124,7 @@ function saveCurrentClient(): void {
           :id="phoneId"
           v-model="documentStore.activeDocument.client.phone"
           type="tel"
-          class="field-input"
+          class="field-input tabular-data"
           placeholder="+63 918 555 0198"
         />
       </div>
@@ -146,7 +146,7 @@ function saveCurrentClient(): void {
           :id="taxId"
           v-model="documentStore.activeDocument.client.taxId"
           type="text"
-          class="field-input"
+          class="field-input tabular-data"
           placeholder="Client TIN / VAT registration"
         />
       </div>

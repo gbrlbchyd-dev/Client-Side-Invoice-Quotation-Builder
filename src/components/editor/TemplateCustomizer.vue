@@ -80,12 +80,12 @@ function onHexTextInput(event: Event): void {
           :style="
             documentStore.activeDocument.templateId === tpl.id
               ? {
-                  borderColor: 'var(--brand-accent)',
-                  backgroundColor: 'var(--brand-accent-soft)',
+                  borderColor: 'var(--accent-active)',
+                  backgroundColor: 'var(--accent-active-soft)',
                 }
               : {
-                  borderColor: 'var(--border-subtle)',
-                  backgroundColor: 'var(--surface-elevated)',
+                  borderColor: 'var(--border-hairline)',
+                  backgroundColor: 'var(--bg-canvas)',
                 }
           "
           @click="selectTemplate(tpl.id)"
@@ -126,7 +126,7 @@ function onHexTextInput(event: Event): void {
           </div>
           <div>
             <p class="text-xs font-semibold leading-tight">{{ tpl.name }}</p>
-            <p class="text-[11px] leading-snug mt-0.5" style="color: var(--text-muted)">
+            <p class="text-[11px] leading-snug mt-0.5" style="color: var(--text-secondary)">
               {{ tpl.description }}
             </p>
           </div>
@@ -149,7 +149,7 @@ function onHexTextInput(event: Event): void {
             borderColor:
               normalizedAccent === preset.hex ? 'var(--text-primary)' : 'transparent',
             boxShadow:
-              normalizedAccent === preset.hex ? '0 0 0 2px var(--surface-panel) inset' : 'none',
+              normalizedAccent === preset.hex ? '0 0 0 2px var(--bg-surface) inset' : 'none',
           }"
           :aria-label="`Use accent color ${preset.name} (${preset.hex})`"
           :aria-pressed="normalizedAccent === preset.hex"
@@ -164,7 +164,7 @@ function onHexTextInput(event: Event): void {
             type="color"
             :value="normalizedAccent"
             class="w-10 h-9 rounded-md border cursor-pointer p-0.5 bg-transparent"
-            style="border-color: var(--border-subtle)"
+            style="border-color: var(--border-hairline)"
             @input="onColorPickerInput"
           />
 
@@ -174,7 +174,7 @@ function onHexTextInput(event: Event): void {
             :value="customHexText || normalizedAccent"
             type="text"
             maxlength="7"
-            class="field-input font-mono text-xs w-24 min-h-9 py-1.5"
+            class="field-input tabular-data text-xs w-24 min-h-9 py-1.5"
             placeholder="#0F766E"
             @input="onHexTextInput"
             @blur="customHexText = normalizedAccent; customHexError = null"

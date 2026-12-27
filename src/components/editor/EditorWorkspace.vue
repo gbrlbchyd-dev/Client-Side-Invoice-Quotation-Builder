@@ -22,7 +22,7 @@ const { liveAnnouncement } = useAccessibleValidation(formRef);
     ref="formRef"
     novalidate
     aria-label="Invoice and quotation editor"
-    class="space-y-4 pb-10"
+    class="editor-sheet px-5 sm:px-7 py-1"
     @submit.prevent
   >
     <div aria-live="polite" class="sr-only">{{ liveAnnouncement }}</div>
