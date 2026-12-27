@@ -60,7 +60,7 @@ const instructionsId = useId();
           :id="accNumId"
           v-model="documentStore.activeDocument.paymentDetails.accountNumber"
           type="text"
-          class="field-input font-mono"
+          class="field-input tabular-data"
           placeholder="0042-8190-5521"
         />
       </div>
@@ -92,7 +92,7 @@ const instructionsId = useId();
           :id="routingId"
           v-model="documentStore.activeDocument.paymentDetails.routingOrSwift"
           type="text"
-          class="field-input font-mono"
+          class="field-input tabular-data"
           placeholder="e.g. BOPIPHMM"
         />
       </div>

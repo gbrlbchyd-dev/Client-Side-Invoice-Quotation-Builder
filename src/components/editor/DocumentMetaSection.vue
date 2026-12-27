@@ -4,7 +4,6 @@ import { CURRENCY_LIST } from '../../constants/currencies';
 import { useDocumentStore } from '../../stores/useDocumentStore';
 import type { CurrencyCode, DateDisplayFormat } from '../../types/currency';
 import type { PaperSize, PaymentTermsPreset } from '../../types/document';
-import CollapsibleSection from './CollapsibleSection.vue';
 
 const documentStore = useDocumentStore();
 
@@ -19,28 +18,28 @@ const dateFmtId = useId();
 
 const termPresets: readonly { value: PaymentTermsPreset; label: string }[] = [
   { value: 'due_on_receipt', label: 'Due on Receipt' },
-  { value: 'net_7', label: 'Net 7 days' },
-  { value: 'net_15', label: 'Net 15 days' },
-  { value: 'net_30', label: 'Net 30 days' },
-  { value: 'net_60', label: 'Net 60 days' },
-  { value: 'custom', label: 'Custom date' },
+  { value: 'net_7', label: 'Net 7' },
+  { value: 'net_15', label: 'Net 15' },
+  { value: 'net_30', label: 'Net 30' },
+  { value: 'net_60', label: 'Net 60' },
+  { value: 'custom', label: 'Custom' },
 ];
 
 const dateFormats: readonly { value: DateDisplayFormat; label: string }[] = [
   { value: 'MMM D, YYYY', label: 'Dec 26, 2026' },
-  { value: 'YYYY-MM-DD', label: '2026-12-26 (ISO 8601)' },
+  { value: 'YYYY-MM-DD', label: '2026-12-26' },
   { value: 'DD/MM/YYYY', label: '26/12/2026' },
   { value: 'MM/DD/YYYY', label: '12/26/2026' },
 ];
 
 function onIssueDateChange(event: Event): void {
-  const value = (event.target as HTMLInputElement).value;
-  documentStore.setIssueDate(value);
+  documentStore.setIssueDate((event.target as HTMLInputElement).value);
 }
 
 function onTermsChange(event: Event): void {
-  const value = (event.target as HTMLSelectElement).value as PaymentTermsPreset;
-  documentStore.applyPaymentTermsPreset(value);
+  documentStore.applyPaymentTermsPreset(
+    (event.target as HTMLSelectElement).value as PaymentTermsPreset,
+  );
 }
 
 function onDueDateChange(event: Event): void {
@@ -58,15 +57,21 @@ function setPaperSize(size: PaperSize): void {
 </script>
 
 <template>
-  <CollapsibleSection
-    title="Document Details"
-    :subtitle="`${documentStore.activeDocument.documentNumber} · ${documentStore.activeDocument.currencyCode} · ${documentStore.activeDocument.paperSize}`"
-    :badge="documentStore.activeDocument.mode === 'invoice' ? 'Invoice' : 'Quotation'"
-    :default-open="true"
+  <section
+    aria-label="Document ledger header"
+    class="py-6 border-b space-y-4"
+    style="border-color: var(--border-hairline)"
   >
-    <div class="grid gap-3.5 sm:grid-cols-2">
-      <div>
-        <label :for="numberId" class="field-label">
+    <!-- Tight horizontal ledger-header strip for core billing metadata -->
+    <div
+      class="grid grid-cols-2 sm:grid-cols-4 border rounded-md overflow-hidden"
+      style="border-color: var(--border-hairline); background-color: var(--bg-subtle)"
+    >
+      <div
+        class="p-3 border-b sm:border-b-0 border-r"
+        style="border-color: var(--border-hairline); background-color: var(--bg-surface)"
+      >
+        <label :for="numberId" class="field-label mb-1">
           {{ documentStore.activeDocument.mode === 'invoice' ? 'Invoice #' : 'Quotation #' }}
         </label>
         <input
@@ -74,15 +79,62 @@ function setPaperSize(size: PaperSize): void {
           v-model="documentStore.activeDocument.documentNumber"
           type="text"
           required
-          class="field-input font-mono"
+          class="field-input tabular-data border-0 p-0 min-h-7 bg-transparent rounded-none focus-visible:shadow-none focus-visible:outline-[1.5px] focus-visible:outline-[var(--accent-active)] focus-visible:outline-offset-2 focus-visible:rounded-sm"
           :data-error="numberErrId"
           placeholder="INV-0001"
         />
-        <span :id="numberErrId" class="field-error">Document number is required.</span>
+        <span :id="numberErrId" class="field-error">Required.</span>
       </div>
 
-      <div>
-        <label :for="titleId" class="field-label">Short Label (optional, for drafts)</label>
+      <div
+        class="p-3 border-b sm:border-b-0 sm:border-r"
+        style="border-color: var(--border-hairline); background-color: var(--bg-surface)"
+      >
+        <label :for="issueDateId" class="field-label mb-1">Issue Date</label>
+        <input
+          :id="issueDateId"
+          :value="documentStore.activeDocument.issueDate"
+          type="date"
+          required
+          class="field-input tabular-data border-0 p-0 min-h-7 bg-transparent rounded-none text-[0.8125rem] focus-visible:shadow-none focus-visible:outline-[1.5px] focus-visible:outline-[var(--accent-active)] focus-visible:outline-offset-2 focus-visible:rounded-sm"
+          @input="onIssueDateChange"
+        />
+      </div>
+
+      <div
+        class="p-3 border-r"
+        style="border-color: var(--border-hairline); background-color: var(--bg-surface)"
+      >
+        <label :for="dueDateId" class="field-label mb-1">{{ documentStore.dateFieldLabel }}</label>
+        <input
+          :id="dueDateId"
+          :value="documentStore.activeDocument.dueOrValidityDate"
+          type="date"
+          required
+          class="field-input tabular-data border-0 p-0 min-h-7 bg-transparent rounded-none text-[0.8125rem] focus-visible:shadow-none focus-visible:outline-[1.5px] focus-visible:outline-[var(--accent-active)] focus-visible:outline-offset-2 focus-visible:rounded-sm"
+          @input="onDueDateChange"
+        />
+      </div>
+
+      <div class="p-3" style="background-color: var(--bg-surface)">
+        <label :for="currencyId" class="field-label mb-1">Currency</label>
+        <select
+          :id="currencyId"
+          :value="documentStore.activeDocument.currencyCode"
+          class="field-input tabular-data border-0 p-0 min-h-7 bg-transparent rounded-none cursor-pointer focus-visible:shadow-none focus-visible:outline-[1.5px] focus-visible:outline-[var(--accent-active)] focus-visible:outline-offset-2 focus-visible:rounded-sm"
+          @change="onCurrencyChange"
+        >
+          <option v-for="curr in CURRENCY_LIST" :key="curr.code" :value="curr.code">
+            {{ curr.code }} ({{ curr.symbol }})
+          </option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Secondary document metadata row -->
+    <div class="grid gap-3.5 sm:grid-cols-12 items-end">
+      <div class="sm:col-span-5">
+        <label :for="titleId" class="field-label">Document Label (for drafts)</label>
         <input
           :id="titleId"
           v-model="documentStore.activeDocument.title"
@@ -92,21 +144,9 @@ function setPaperSize(size: PaperSize): void {
         />
       </div>
 
-      <div>
-        <label :for="issueDateId" class="field-label">Issue Date</label>
-        <input
-          :id="issueDateId"
-          :value="documentStore.activeDocument.issueDate"
-          type="date"
-          required
-          class="field-input"
-          @input="onIssueDateChange"
-        />
-      </div>
-
-      <div>
+      <div class="sm:col-span-2">
         <label :for="termsId" class="field-label">
-          {{ documentStore.activeDocument.mode === 'invoice' ? 'Payment Terms' : 'Validity Window' }}
+          {{ documentStore.activeDocument.mode === 'invoice' ? 'Terms' : 'Validity' }}
         </label>
         <select
           :id="termsId"
@@ -120,38 +160,12 @@ function setPaperSize(size: PaperSize): void {
         </select>
       </div>
 
-      <div>
-        <label :for="dueDateId" class="field-label">{{ documentStore.dateFieldLabel }}</label>
-        <input
-          :id="dueDateId"
-          :value="documentStore.activeDocument.dueOrValidityDate"
-          type="date"
-          required
-          class="field-input"
-          @input="onDueDateChange"
-        />
-      </div>
-
-      <div>
-        <label :for="currencyId" class="field-label">Currency (ISO 4217)</label>
-        <select
-          :id="currencyId"
-          :value="documentStore.activeDocument.currencyCode"
-          class="field-input"
-          @change="onCurrencyChange"
-        >
-          <option v-for="curr in CURRENCY_LIST" :key="curr.code" :value="curr.code">
-            {{ curr.code }} — {{ curr.name }} ({{ curr.symbol }})
-          </option>
-        </select>
-      </div>
-
-      <div>
-        <label :for="dateFmtId" class="field-label">Printed Date Format</label>
+      <div class="sm:col-span-2">
+        <label :for="dateFmtId" class="field-label">Date Style</label>
         <select
           :id="dateFmtId"
           v-model="documentStore.activeDocument.dateDisplayFormat"
-          class="field-input"
+          class="field-input tabular-data text-xs"
         >
           <option v-for="fmt in dateFormats" :key="fmt.value" :value="fmt.value">
             {{ fmt.label }}
@@ -159,45 +173,50 @@ function setPaperSize(size: PaperSize): void {
         </select>
       </div>
 
-      <div>
-        <span class="field-label">Paper Size (ISO 216 / US)</span>
+      <div class="sm:col-span-3">
+        <span class="field-label">Paper Size</span>
         <div
           role="group"
           aria-label="Paper size"
-          class="grid grid-cols-2 gap-1.5 p-1 rounded-lg border"
-          style="
-            background-color: var(--surface-elevated);
-            border-color: var(--border-subtle);
-          "
+          class="grid grid-cols-2 p-0.5 rounded-md border"
+          style="background-color: var(--bg-subtle); border-color: var(--border-hairline)"
         >
           <button
             type="button"
-            class="min-h-9 rounded-md text-xs font-semibold cursor-pointer transition-colors"
+            class="min-h-8 rounded-[0.3rem] tabular-data text-xs font-medium cursor-pointer transition-colors"
             :aria-pressed="documentStore.activeDocument.paperSize === 'A4'"
             :style="
               documentStore.activeDocument.paperSize === 'A4'
-                ? { backgroundColor: 'var(--brand-accent)', color: 'var(--brand-accent-ink)' }
+                ? {
+                    backgroundColor: 'var(--bg-surface)',
+                    color: 'var(--text-primary)',
+                    boxShadow: '0 1px 2px rgb(20 20 19 / 0.08)',
+                  }
                 : { color: 'var(--text-secondary)' }
             "
             @click="setPaperSize('A4')"
           >
-            A4 (210×297)
+            A4
           </button>
           <button
             type="button"
-            class="min-h-9 rounded-md text-xs font-semibold cursor-pointer transition-colors"
+            class="min-h-8 rounded-[0.3rem] tabular-data text-xs font-medium cursor-pointer transition-colors"
             :aria-pressed="documentStore.activeDocument.paperSize === 'LETTER'"
             :style="
               documentStore.activeDocument.paperSize === 'LETTER'
-                ? { backgroundColor: 'var(--brand-accent)', color: 'var(--brand-accent-ink)' }
+                ? {
+                    backgroundColor: 'var(--bg-surface)',
+                    color: 'var(--text-primary)',
+                    boxShadow: '0 1px 2px rgb(20 20 19 / 0.08)',
+                  }
                 : { color: 'var(--text-secondary)' }
             "
             @click="setPaperSize('LETTER')"
           >
-            Letter (8.5×11)
+            Letter
           </button>
         </div>
       </div>
     </div>
-  </CollapsibleSection>
+  </section>
 </template>

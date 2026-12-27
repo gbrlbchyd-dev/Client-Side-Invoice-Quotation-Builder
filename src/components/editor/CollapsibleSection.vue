@@ -8,26 +8,29 @@ defineProps<{
 </script>
 
 <template>
-  <details class="workspace-card accordion-card overflow-hidden" :open="defaultOpen">
+  <details class="accordion-section" :open="defaultOpen">
     <summary
-      class="flex items-center justify-between gap-3 px-4 py-3.5 sm:px-5 min-h-12 transition-colors hover:bg-black/[0.02] dark:hover:bg-white/[0.03]"
+      class="flex items-center justify-between gap-3 py-5 min-h-12 transition-colors"
     >
-      <div class="min-w-0 flex-1">
-        <div class="flex items-center gap-2 flex-wrap">
-          <h2 class="text-sm font-semibold tracking-tight">{{ title }}</h2>
-          <span
-            v-if="badge"
-            class="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium"
-            style="
-              background-color: var(--surface-elevated);
-              color: var(--text-secondary);
-              border: 1px solid var(--border-subtle);
-            "
-          >
-            {{ badge }}
-          </span>
-        </div>
-        <p v-if="subtitle" class="text-xs mt-0.5 truncate" style="color: var(--text-muted)">
+      <div class="min-w-0 flex-1 flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+        <h2
+          class="text-sm font-semibold"
+          style="color: var(--text-primary); letter-spacing: -0.02em"
+        >
+          {{ title }}
+        </h2>
+        <span
+          v-if="badge"
+          class="tabular-data text-[0.6875rem] font-medium"
+          style="color: var(--text-secondary)"
+        >
+          ({{ badge }})
+        </span>
+        <p
+          v-if="subtitle"
+          class="w-full text-xs truncate mt-0.5"
+          style="color: var(--text-secondary)"
+        >
           {{ subtitle }}
         </p>
       </div>
@@ -47,10 +50,7 @@ defineProps<{
       </svg>
     </summary>
 
-    <div
-      class="border-t px-4 py-4 sm:px-5 space-y-4"
-      style="border-color: var(--border-subtle)"
-    >
+    <div class="pb-6 space-y-4">
       <slot />
     </div>
   </details>

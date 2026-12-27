@@ -43,28 +43,44 @@ function updateLogo(dataUrl: string | null): void {
 
 <template>
   <CollapsibleSection
-    title="Business Profile (From)"
-    :subtitle="documentStore.activeDocument.sender.name || 'Add your business or freelancer details'"
+    title="Business Profile"
+    :subtitle="documentStore.activeDocument.sender.name || 'Sender identity & tax registration'"
     :default-open="true"
   >
-    <LogoUploader
-      :model-value="documentStore.activeDocument.sender.logoDataUrl"
-      @update:model-value="updateLogo"
-    />
+    <!-- Compact logo thumbnail aligned beside Business Name -->
+    <div class="flex items-start gap-4">
+      <LogoUploader
+        :model-value="documentStore.activeDocument.sender.logoDataUrl"
+        @update:model-value="updateLogo"
+      />
+
+      <div class="flex-1 min-w-0 space-y-3">
+        <div>
+          <label :for="nameId" class="field-label">Business / Your Name</label>
+          <input
+            :id="nameId"
+            v-model="documentStore.activeDocument.sender.name"
+            type="text"
+            class="field-input"
+            autocomplete="organization"
+            placeholder="e.g. Mabuhay Digital Studio"
+          />
+        </div>
+
+        <div>
+          <label :for="taxId" class="field-label">Tax ID / TIN / VAT</label>
+          <input
+            :id="taxId"
+            v-model="documentStore.activeDocument.sender.taxId"
+            type="text"
+            class="field-input tabular-data"
+            placeholder="TIN 009-412-883-000"
+          />
+        </div>
+      </div>
+    </div>
 
     <div class="grid gap-3.5 sm:grid-cols-2">
-      <div class="sm:col-span-2">
-        <label :for="nameId" class="field-label">Business / Your Name</label>
-        <input
-          :id="nameId"
-          v-model="documentStore.activeDocument.sender.name"
-          type="text"
-          class="field-input"
-          autocomplete="organization"
-          placeholder="e.g. Mabuhay Digital Studio"
-        />
-      </div>
-
       <div>
         <label :for="emailId" class="field-label">Email</label>
         <input
@@ -85,20 +101,9 @@ function updateLogo(dataUrl: string | null): void {
           :id="phoneId"
           v-model="documentStore.activeDocument.sender.phone"
           type="tel"
-          class="field-input"
+          class="field-input tabular-data"
           autocomplete="tel"
           placeholder="+63 917 555 0142"
-        />
-      </div>
-
-      <div>
-        <label :for="taxId" class="field-label">Tax ID / TIN / VAT</label>
-        <input
-          :id="taxId"
-          v-model="documentStore.activeDocument.sender.taxId"
-          type="text"
-          class="field-input"
-          placeholder="TIN 009-412-883-000"
         />
       </div>
 
@@ -129,7 +134,11 @@ function updateLogo(dataUrl: string | null): void {
 
     <!-- Progressive disclosure: secondary tax / business permit ID -->
     <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-      <label :for="secToggleId" class="inline-flex items-center gap-2 text-xs font-medium cursor-pointer" style="color: var(--text-secondary)">
+      <label
+        :for="secToggleId"
+        class="inline-flex items-center gap-2 text-xs font-medium cursor-pointer"
+        style="color: var(--text-secondary)"
+      >
         <input
           :id="secToggleId"
           v-model="documentStore.activeDocument.disclosure.showSecondaryTaxId"
@@ -150,7 +159,7 @@ function updateLogo(dataUrl: string | null): void {
         :id="secTaxId"
         v-model="documentStore.activeDocument.sender.secondaryTaxId"
         type="text"
-        class="field-input"
+        class="field-input tabular-data"
         placeholder="e.g. DTI / SEC / BIR Permit No."
       />
     </div>

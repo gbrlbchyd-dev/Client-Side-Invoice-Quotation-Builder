@@ -182,25 +182,25 @@ function itemNetFormatted(itemId: string): string {
     <div
       v-if="documentStore.activeDocument.items.length === 0"
       class="rounded-lg border border-dashed p-6 text-center space-y-2"
-      style="border-color: var(--border-strong); background-color: var(--surface-elevated)"
+      style="border-color: var(--border-strong); background-color: var(--bg-canvas)"
     >
       <p class="text-sm font-medium">No line items yet</p>
-      <p class="text-xs" style="color: var(--text-muted)">
+      <p class="text-xs" style="color: var(--text-secondary)">
         Add a product or service row below to start calculating totals.
       </p>
     </div>
 
-    <ul class="space-y-3" aria-label="Line items list">
+    <ul class="space-y-2.5" aria-label="Line items list">
       <li
         v-for="(item, index) in documentStore.activeDocument.items"
         :key="item.id"
         draggable="true"
-        class="reorder-item rounded-lg border p-3.5 space-y-3"
+        class="reorder-item rounded-md border p-3.5 space-y-3"
         :data-dragging="draggedIndex === index ? 'true' : undefined"
         :data-drop="getDropAttr(index)"
         style="
-          background-color: var(--surface-elevated);
-          border-color: var(--border-subtle);
+          background-color: var(--bg-canvas);
+          border-color: var(--border-hairline);
         "
         @dragstart="onDragStart(index, $event)"
         @dragover="onDragOver(index, $event)"
@@ -260,7 +260,7 @@ function itemNetFormatted(itemId: string): string {
               min="0"
               step="any"
               inputmode="decimal"
-              class="field-input tabular-nums"
+              class="field-input tabular-data"
               @input="onQuantityInput(item, $event)"
             />
           </div>
@@ -285,7 +285,7 @@ function itemNetFormatted(itemId: string): string {
               :value="getPriceDisplay(item)"
               type="text"
               inputmode="decimal"
-              class="field-input tabular-nums"
+              class="field-input tabular-data"
               :placeholder="documentStore.currencyConfig.minorUnitDigits === 0 ? '0' : '0.00'"
               @input="onPriceInput(item, $event)"
               @blur="onPriceBlur(item)"
@@ -319,7 +319,7 @@ function itemNetFormatted(itemId: string): string {
               :value="getDiscountDisplay(item)"
               type="text"
               inputmode="decimal"
-              class="field-input tabular-nums"
+              class="field-input tabular-data"
               placeholder="0"
               @input="onDiscountInput(item, $event)"
               @blur="onDiscountBlur(item)"
@@ -329,7 +329,7 @@ function itemNetFormatted(itemId: string): string {
 
         <div
           class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t"
-          style="border-color: var(--border-subtle)"
+          style="border-color: var(--border-hairline)"
         >
           <div class="flex items-center gap-1">
             <button
@@ -385,9 +385,9 @@ function itemNetFormatted(itemId: string): string {
             </button>
           </div>
 
-          <div class="text-right tabular-nums">
-            <span class="text-[11px] block" style="color: var(--text-muted)">Line total</span>
-            <span class="text-sm font-semibold">{{ itemNetFormatted(item.id) }}</span>
+          <div class="text-right">
+            <span class="text-[11px] block" style="color: var(--text-secondary)">Line total</span>
+            <span class="tabular-data text-sm font-semibold">{{ itemNetFormatted(item.id) }}</span>
           </div>
         </div>
       </li>
@@ -398,8 +398,8 @@ function itemNetFormatted(itemId: string): string {
     <!-- Fitts's Law: generous full-width >=44px primary add action -->
     <button
       type="button"
-      class="btn-secondary w-full min-h-11 font-semibold border-dashed"
-      style="border-color: var(--brand-accent); color: var(--brand-accent)"
+      class="btn-secondary w-full min-h-11 font-medium border-dashed"
+      style="border-color: var(--border-strong); color: var(--text-primary)"
       @click="documentStore.addLineItem()"
     >
       <svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor" class="w-4 h-4">
