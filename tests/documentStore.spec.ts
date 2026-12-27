@@ -110,4 +110,38 @@ describe('useDocumentStore', () => {
     expect(replaceRes.ok).toBe(true);
     expect(docStore.drafts.length).toBe(1);
   });
+
+  it('tracks schemaVersion and refuses to overwrite state on invalid backup imports', () => {
+    const docStore = useDocumentStore();
+    docStore.activeDocument.title = 'Protected Work';
+    docStore.saveCurrentAsDraft();
+
+    const serialized = docStore.serializeState();
+    expect(serialized.schemaVersion).toBe(1);
+
+    const badRes = docStore.importFullBackup({ app: 'wrong', schemaVersion: 99, data: {} }, 'replace');
+    expect(badRes.ok).toBe(false);
+    expect(docStore.activeDocument.title).toBe('Protected Work');
+    expect(docStore.drafts.length).toBe(1);
+  });
+
+  it('preserves existing defaultPaymentDetails when merging an imported profile name', () => {
+    const docStore = useDocumentStore();
+    const profileStore = useProfileStore();
+    const backup = docStore.exportFullBackup();
+    backup.data.businessProfile.name = 'Imported Studio';
+    backup.data.businessProfile.defaultPaymentDetails.bankOrProvider = 'Imported Bank';
+
+    profileStore.updateBusinessProfile({ name: '' });
+    profileStore.updateDefaultPaymentDetails({
+      bankOrProvider: 'Local Bank',
+      accountName: 'Local Owner',
+      accountNumber: '1234',
+    });
+
+    const res = docStore.importFullBackup(backup, 'merge');
+    expect(res.ok).toBe(true);
+    expect(profileStore.businessProfile.name).toBe('Imported Studio');
+    expect(profileStore.businessProfile.defaultPaymentDetails.bankOrProvider).toBe('Local Bank');
+  });
 });

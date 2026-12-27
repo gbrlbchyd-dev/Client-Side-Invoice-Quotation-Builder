@@ -108,4 +108,33 @@ describe('validateBackupPayload & validatePersistedState', () => {
     expect(validateBackupPayload('raw string').ok).toBe(false);
     expect(validatePersistedState({ schemaVersion: 1, drafts: 'oops' }).ok).toBe(false);
   });
+
+  it('rejects duplicate draft IDs and duplicate saved client IDs', () => {
+    const state = makeValidState();
+    const dupDrafts = {
+      ...state,
+      drafts: [state.activeDocument, { ...state.activeDocument }],
+    };
+    expect(validatePersistedState(dupDrafts).ok).toBe(false);
+
+    const firstClient = state.savedClients[0]!;
+    const dupClients = {
+      ...state,
+      savedClients: [firstClient, { ...firstClient }],
+    };
+    expect(validatePersistedState(dupClients).ok).toBe(false);
+  });
+
+  it('normalizes invalid createdAt/updatedAt timestamps to valid ISO strings', () => {
+    const raw = createSampleInvoice(new Date('2026-12-26T00:00:00.000Z'));
+    const res = validateDocumentModel({
+      ...raw,
+      createdAt: 'not-a-timestamp',
+      updatedAt: 'also-invalid',
+    });
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(Number.isNaN(Date.parse(res.value.createdAt))).toBe(false);
+    expect(Number.isNaN(Date.parse(res.value.updatedAt))).toBe(false);
+  });
 });

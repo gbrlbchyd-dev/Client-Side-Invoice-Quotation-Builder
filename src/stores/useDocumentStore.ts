@@ -458,7 +458,12 @@ export const useDocumentStore = defineStore('document', () => {
     };
     profileStore.mergeImportedClients(incoming.savedClients);
     if (!profileStore.businessProfile.name && incoming.businessProfile.name) {
-      profileStore.updateBusinessProfile(incoming.businessProfile);
+      const { defaultPaymentDetails, ...profileFields } = incoming.businessProfile;
+      profileStore.updateBusinessProfile(profileFields);
+      const localPay = profileStore.businessProfile.defaultPaymentDetails;
+      if (!localPay.bankOrProvider && !localPay.accountName && !localPay.accountNumber) {
+        profileStore.updateDefaultPaymentDetails(defaultPaymentDetails);
+      }
     }
 
     return {
