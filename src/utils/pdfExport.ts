@@ -85,8 +85,13 @@ const COLOR_PROPERTIES: readonly string[] = [
   'border-right-color',
   'border-bottom-color',
   'border-left-color',
+  'border-inline-start-color',
+  'border-inline-end-color',
+  'border-block-start-color',
+  'border-block-end-color',
   'outline-color',
   'text-decoration-color',
+  'text-emphasis-color',
   'column-rule-color',
   'caret-color',
   'accent-color',
@@ -94,6 +99,9 @@ const COLOR_PROPERTIES: readonly string[] = [
   '-webkit-text-fill-color',
   'fill',
   'stroke',
+  'stop-color',
+  'flood-color',
+  'lighting-color',
   'box-shadow',
   'text-shadow',
   'background-image',
@@ -234,10 +242,187 @@ function normalizeElementStyles(
   }
 }
 
+const LIGHT_DARK_START_RE = /\blight-dark\(/gi;
+const SUPPORTS_AT_RULE_RE = /@supports\b/gi;
+const UNSUPPORTED_SUPPORTS_PRELUDE_RE = /\b(?:color\(\s*from|contrast-color\s*\()/i;
+
+function isStyleableElement(node: unknown): node is HTMLElement | SVGElement {
+  return (
+    typeof node === 'object' &&
+    node !== null &&
+    (node as { nodeType?: unknown }).nodeType === 1 &&
+    'style' in node &&
+    typeof (node as { style?: { setProperty?: unknown } }).style?.setProperty === 'function'
+  );
+}
+
 /**
- * Runs inside html2canvas's `onclone` callback to replace modern CSS color functions
- * (`lab`, `lch`, `oklch`, `oklab`, `color-mix`, `color`) with rgb()/rgba() and enforce
- * explicit light paper defaults so dark-mode workspace colors never leak into exported PDFs.
+ * Pure helper replacing balanced `light-dark(lightExpr, darkExpr)` calls with `lightExpr`
+ * so cloned documents always evaluate to crisp light-mode colors.
+ */
+export function flattenLightDark(value: string): string {
+  LIGHT_DARK_START_RE.lastIndex = 0;
+  if (!LIGHT_DARK_START_RE.test(value)) return value;
+
+  let out = '';
+  let cursor = 0;
+
+  while (cursor < value.length) {
+    LIGHT_DARK_START_RE.lastIndex = cursor;
+    const match = LIGHT_DARK_START_RE.exec(value);
+    if (!match) {
+      out += value.slice(cursor);
+      break;
+    }
+
+    const start = match.index;
+    const openParenIdx = start + match[0].length - 1;
+    let depth = 1;
+    let commaIdx = -1;
+    let end = openParenIdx + 1;
+
+    while (end < value.length && depth > 0) {
+      const ch = value[end];
+      if (ch === '(') depth += 1;
+      else if (ch === ')') depth -= 1;
+      else if (ch === ',' && depth === 1 && commaIdx === -1) commaIdx = end;
+      end += 1;
+    }
+
+    if (depth !== 0 || commaIdx === -1) {
+      out += value.slice(cursor);
+      break;
+    }
+
+    const lightExpr = value.slice(openParenIdx + 1, commaIdx).trim();
+    out += value.slice(cursor, start) + flattenLightDark(lightExpr);
+    cursor = end;
+  }
+
+  return out;
+}
+
+function stripUnsupportedSupportsBlocks(cssText: string): string {
+  SUPPORTS_AT_RULE_RE.lastIndex = 0;
+  if (!SUPPORTS_AT_RULE_RE.test(cssText)) return cssText;
+
+  let out = '';
+  let cursor = 0;
+
+  while (cursor < cssText.length) {
+    SUPPORTS_AT_RULE_RE.lastIndex = cursor;
+    const match = SUPPORTS_AT_RULE_RE.exec(cssText);
+    if (!match) {
+      out += cssText.slice(cursor);
+      break;
+    }
+
+    const start = match.index;
+    const openBraceIdx = cssText.indexOf('{', start + match[0].length);
+    if (openBraceIdx === -1) {
+      out += cssText.slice(cursor);
+      break;
+    }
+
+    const prelude = cssText.slice(start + match[0].length, openBraceIdx);
+    if (!UNSUPPORTED_SUPPORTS_PRELUDE_RE.test(prelude)) {
+      out += cssText.slice(cursor, openBraceIdx + 1);
+      cursor = openBraceIdx + 1;
+      continue;
+    }
+
+    let depth = 1;
+    let end = openBraceIdx + 1;
+    while (end < cssText.length && depth > 0) {
+      const ch = cssText[end];
+      if (ch === '{') depth += 1;
+      else if (ch === '}') depth -= 1;
+      end += 1;
+    }
+
+    if (depth !== 0) {
+      out += cssText.slice(cursor);
+      break;
+    }
+
+    out += cssText.slice(cursor, start);
+    cursor = end;
+  }
+
+  return out;
+}
+
+/**
+ * Pure helper sanitizing stylesheet CSS text before html2canvas reads rules in the cloned iframe:
+ * - Strips `@supports` blocks referencing relative `color(from ...)` or `contrast-color(...)`
+ * - Flattens `light-dark(...)` to the light branch
+ * - Converts modern color literals (`oklch`, `oklab`, `lab`, `lch`, `color-mix`, `color`) that do
+ *   not reference `var(...)` into rgb()/rgba() strings via the supplied resolver.
+ */
+export function sanitizeStylesheetCss(
+  cssText: string,
+  resolver: (token: string) => string | null,
+): string {
+  const withoutRelativeSupports = stripUnsupportedSupportsBlocks(cssText);
+  const flattened = flattenLightDark(withoutRelativeSupports);
+  return replaceUnsupportedColors(flattened, (token) => {
+    if (/\bvar\s*\(/i.test(token)) return null;
+    return resolver(token);
+  });
+}
+
+function sanitizeClonedStylesheets(
+  clonedDoc: Document,
+  resolveColor: (token: string) => string | null,
+): void {
+  // Rewrite inline <style> blocks inside the cloned iframe.
+  for (const styleEl of clonedDoc.querySelectorAll('style')) {
+    const raw = styleEl.textContent ?? '';
+    if (!raw) continue;
+    const sanitized = sanitizeStylesheetCss(raw, resolveColor);
+    if (sanitized !== raw) {
+      styleEl.textContent = sanitized;
+    }
+  }
+
+  // Replace same-origin <link rel="stylesheet"> tags (e.g. Vite CSS bundle) with sanitized <style>
+  // blocks while leaving cross-origin font stylesheets untouched.
+  const hostSheets = typeof document !== 'undefined' ? Array.from(document.styleSheets) : [];
+  const sheetByHref = new Map<string, CSSStyleSheet>();
+  for (const sheet of hostSheets) {
+    if (sheet.href) {
+      sheetByHref.set(sheet.href, sheet);
+    }
+  }
+
+  for (const linkEl of Array.from(clonedDoc.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]'))) {
+    const href = linkEl.href;
+    if (!href) continue;
+    const matchingSheet = sheetByHref.get(href);
+    if (!matchingSheet) continue;
+
+    let cssText = '';
+    try {
+      cssText = Array.from(matchingSheet.cssRules, (rule) => rule.cssText).join('\n');
+    } catch {
+      // Cross-origin stylesheet (e.g. Google Fonts) cannot be read; leave untouched.
+      continue;
+    }
+
+    if (!cssText) continue;
+    const sanitized = sanitizeStylesheetCss(cssText, resolveColor);
+    const replacement = clonedDoc.createElement('style');
+    if (linkEl.media) replacement.media = linkEl.media;
+    replacement.textContent = sanitized;
+    linkEl.replaceWith(replacement);
+  }
+}
+
+/**
+ * Runs inside html2canvas's `onclone` callback to sanitize cloned stylesheets, replace modern CSS
+ * color functions (`lab`, `lch`, `oklch`, `oklab`, `color-mix`, `color`, `light-dark`) with
+ * rgb()/rgba(), and enforce explicit light paper defaults so dark-mode workspace colors never leak
+ * into exported PDFs.
  */
 export function normalizeClonedColorsForPdf(
   clonedDoc: Document,
@@ -269,14 +454,17 @@ export function normalizeClonedColorsForPdf(
   sheetEl.style.setProperty('box-shadow', 'none', 'important');
   sheetEl.style.setProperty('border', 'none', 'important');
   sheetEl.style.setProperty('border-radius', '0', 'important');
+  sheetEl.style.setProperty('overflow', 'visible', 'important');
 
   const resolveColor = createCanvasColorResolver(clonedDoc);
+  sanitizeClonedStylesheets(clonedDoc, resolveColor);
+
   const visited = new Set<Element>();
   const queue: Array<HTMLElement | SVGElement> = [];
 
   const enqueue = (node: Element | null): void => {
     if (!node || visited.has(node)) return;
-    if (node instanceof view.HTMLElement || node instanceof view.SVGElement) {
+    if (isStyleableElement(node)) {
       visited.add(node);
       queue.push(node);
     }
@@ -297,6 +485,19 @@ export function normalizeClonedColorsForPdf(
   }
 }
 
+function unwrapHtml2PdfFactory(mod: unknown): Html2PdfFactory | null {
+  if (typeof mod === 'function') return mod as Html2PdfFactory;
+  if (typeof mod === 'object' && mod !== null) {
+    const def = (mod as { default?: unknown }).default;
+    if (typeof def === 'function') return def as Html2PdfFactory;
+    if (typeof def === 'object' && def !== null) {
+      const nested = (def as { default?: unknown }).default;
+      if (typeof nested === 'function') return nested as Html2PdfFactory;
+    }
+  }
+  return null;
+}
+
 /**
  * Optional one-click PDF file download using lazy-loaded `html2pdf.js`.
  * Note: Native Print produces sharper vector text; this fallback renders via canvas.
@@ -307,16 +508,17 @@ export async function downloadDocumentPdf(
 ): Promise<PdfDownloadResult> {
   const filename = buildPdfFilename(doc);
   const hadMarker = element.hasAttribute(CAPTURE_ROOT_ATTR);
-  element.setAttribute(CAPTURE_ROOT_ATTR, 'true');
 
   try {
+    element.setAttribute(CAPTURE_ROOT_ATTR, 'true');
     const mod = await import('html2pdf.js');
-    const resolved = (mod.default ?? mod) as Html2PdfFactory;
-    if (typeof resolved !== 'function') {
+    const resolved = unwrapHtml2PdfFactory(mod);
+    if (!resolved) {
       throw new Error('PDF generator module did not expose a callable factory.');
     }
 
     const isLetter = doc.paperSize === 'LETTER';
+    const captureWidth = Math.max(element.scrollWidth, isLetter ? 816 : 794);
     await resolved()
       .set({
         margin: isLetter ? [0.4, 0.4, 0.4, 0.4] : [10, 10, 10, 10],
@@ -328,6 +530,9 @@ export async function downloadDocumentPdf(
           allowTaint: false,
           backgroundColor: '#ffffff',
           logging: false,
+          scrollX: 0,
+          scrollY: 0,
+          windowWidth: captureWidth,
           onclone: (clonedDoc, clonedEl) => {
             normalizeClonedColorsForPdf(clonedDoc, clonedEl);
           },
@@ -347,6 +552,7 @@ export async function downloadDocumentPdf(
 
     return { ok: true, filename };
   } catch (err) {
+    console.error('[LedgerCraft PDF]', err);
     return {
       ok: false,
       error:

@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
   buildPageSizeCss,
   buildPdfFilename,
+  flattenLightDark,
   hasUnsupportedColorFunction,
   replaceUnsupportedColors,
+  sanitizeStylesheetCss,
 } from '../src/utils/pdfExport';
 
 describe('buildPageSizeCss (ISO 216 & US Letter)', () => {
@@ -95,5 +97,42 @@ describe('modern CSS color normalization helpers', () => {
     expect(hasUnsupportedColorFunction(mixed)).toBe(true);
 
     expect(replaceUnsupportedColors('lab(50% 20', partialResolver)).toBe('lab(50% 20');
+  });
+
+  it('flattens light-dark() tokens to their light value safely', () => {
+    expect(flattenLightDark('color: light-dark(#141413, #f4f4f5);')).toBe('color: #141413;');
+    expect(
+      flattenLightDark('--bg: light-dark(var(--bg-light), var(--bg-dark));'),
+    ).toBe('--bg: var(--bg-light);');
+    expect(
+      flattenLightDark('light-dark(light-dark(rgb(1, 2, 3), rgb(4, 5, 6)), rgb(7, 8, 9))'),
+    ).toBe('rgb(1, 2, 3)');
+    expect(flattenLightDark('light-dark(#fff')).toBe('light-dark(#fff');
+  });
+
+  it('sanitizes stylesheets by stripping relative color @supports, flattening light-dark, and resolving literals', () => {
+    const css = [
+      ':root { --color-slate-900: oklch(0.208 0.042 265.755); --ink: light-dark(#141413, #f4f4f5); }',
+      '@supports (color: color(from red xyz x y z)) { .doc-accent-band { color: color(from var(--doc-accent) xyz 1 1 1); } }',
+      '@supports (color: contrast-color(red)) { .doc-accent-band { color: contrast-color(var(--doc-accent)); } }',
+      '.badge { background: color-mix(in oklab, #000 10%, transparent); border-color: color-mix(in srgb, var(--border) 50%, transparent); }',
+      '.text { color: lab(10 0 0); }',
+    ].join('\n');
+
+    const map = new Map<string, string>([
+      ['oklch(0.208 0.042 265.755)', 'rgb(15, 23, 42)'],
+      ['color-mix(in oklab, #000 10%, transparent)', 'rgba(0, 0, 0, 0.100)'],
+      ['lab(10 0 0)', 'rgb(20, 20, 20)'],
+    ]);
+    const sanitized = sanitizeStylesheetCss(css, (token) => map.get(token) ?? null);
+
+    expect(sanitized).toContain('--color-slate-900: rgb(15, 23, 42);');
+    expect(sanitized).toContain('--ink: #141413;');
+    expect(sanitized).not.toContain('color(from');
+    expect(sanitized).not.toContain('contrast-color(');
+    expect(sanitized).toContain('background: rgba(0, 0, 0, 0.100);');
+    // Tokens referencing var() remain intact for runtime computed-style normalization.
+    expect(sanitized).toContain('color-mix(in srgb, var(--border) 50%, transparent)');
+    expect(sanitized).toContain('color: rgb(20, 20, 20);');
   });
 });

@@ -9,6 +9,10 @@ declare module 'html2pdf.js' {
       allowTaint?: boolean;
       backgroundColor?: string;
       logging?: boolean;
+      scrollX?: number;
+      scrollY?: number;
+      windowWidth?: number;
+      windowHeight?: number;
       onclone?: (clonedDocument: Document, element: HTMLElement) => void;
     };
     jsPDF?: {
