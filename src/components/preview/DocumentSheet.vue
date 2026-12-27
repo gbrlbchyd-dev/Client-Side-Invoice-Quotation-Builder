@@ -18,6 +18,8 @@ const sheetStyle = computed(() => ({
   '--doc-accent': accentHex.value,
   '--doc-accent-ink': accentInk.value,
   accentColor: accentHex.value,
+  backgroundColor: '#FFFFFF',
+  color: '#141413',
 }));
 
 function getSheetElement(): HTMLElement | null {

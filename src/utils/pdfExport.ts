@@ -75,6 +75,218 @@ export function printDocument(
   window.setTimeout(restore, 10_000);
 }
 
+const CAPTURE_ROOT_ATTR = 'data-pdf-capture-root';
+const UNSUPPORTED_COLOR_START_RE = /\b(?:oklab|oklch|lab|lch|color-mix|color)\(/gi;
+
+const COLOR_PROPERTIES: readonly string[] = [
+  'color',
+  'background-color',
+  'border-top-color',
+  'border-right-color',
+  'border-bottom-color',
+  'border-left-color',
+  'outline-color',
+  'text-decoration-color',
+  'column-rule-color',
+  'caret-color',
+  'accent-color',
+  'fill',
+  'stroke',
+  'box-shadow',
+  'text-shadow',
+  'background-image',
+];
+
+/**
+ * Pure helper detecting modern CSS color functions unsupported by html2canvas 1.x.
+ */
+export function hasUnsupportedColorFunction(value: string): boolean {
+  if (!value) return false;
+  UNSUPPORTED_COLOR_START_RE.lastIndex = 0;
+  return UNSUPPORTED_COLOR_START_RE.test(value);
+}
+
+/**
+ * Pure helper replacing balanced modern CSS color calls (including nested expressions
+ * like `color-mix(in srgb, oklch(...) 50%, transparent)`) via a caller-supplied resolver.
+ */
+export function replaceUnsupportedColors(
+  value: string,
+  resolver: (token: string) => string | null,
+): string {
+  if (!hasUnsupportedColorFunction(value)) return value;
+
+  let out = '';
+  let cursor = 0;
+
+  while (cursor < value.length) {
+    UNSUPPORTED_COLOR_START_RE.lastIndex = cursor;
+    const match = UNSUPPORTED_COLOR_START_RE.exec(value);
+    if (!match) {
+      out += value.slice(cursor);
+      break;
+    }
+
+    const start = match.index;
+    const openParenIdx = start + match[0].length - 1;
+    let depth = 1;
+    let end = openParenIdx + 1;
+
+    while (end < value.length && depth > 0) {
+      const ch = value[end];
+      if (ch === '(') depth += 1;
+      else if (ch === ')') depth -= 1;
+      end += 1;
+    }
+
+    if (depth !== 0) {
+      out += value.slice(cursor);
+      break;
+    }
+
+    const token = value.slice(start, end);
+    const resolved = resolver(token);
+    out += value.slice(cursor, start) + (resolved ?? token);
+    cursor = end;
+  }
+
+  return out;
+}
+
+function createCanvasColorResolver(doc: Document): (token: string) => string | null {
+  const canvas = doc.createElement('canvas');
+  canvas.width = 1;
+  canvas.height = 1;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  const cache = new Map<string, string | null>();
+
+  if (!ctx) return () => null;
+
+  const isAcceptedColor = (token: string): boolean => {
+    ctx.fillStyle = '#010203';
+    ctx.fillStyle = token;
+    const first = String(ctx.fillStyle);
+    ctx.fillStyle = '#fefdfc';
+    ctx.fillStyle = token;
+    const second = String(ctx.fillStyle);
+    return first === second;
+  };
+
+  return (token: string): string | null => {
+    if (cache.has(token)) return cache.get(token) ?? null;
+
+    let normalized: string | null = null;
+    try {
+      if (isAcceptedColor(token)) {
+        ctx.clearRect(0, 0, 1, 1);
+        ctx.fillStyle = token;
+        ctx.fillRect(0, 0, 1, 1);
+        const data = ctx.getImageData(0, 0, 1, 1).data;
+        const r = data[0] ?? 0;
+        const g = data[1] ?? 0;
+        const b = data[2] ?? 0;
+        const a = data[3] ?? 255;
+        if (a === 0) {
+          normalized = 'rgba(0, 0, 0, 0)';
+        } else if (a === 255) {
+          normalized = `rgb(${r}, ${g}, ${b})`;
+        } else {
+          normalized = `rgba(${r}, ${g}, ${b}, ${(a / 255).toFixed(3)})`;
+        }
+      }
+    } catch {
+      normalized = null;
+    }
+
+    cache.set(token, normalized);
+    return normalized;
+  };
+}
+
+function normalizeElementStyles(
+  el: HTMLElement | SVGElement,
+  view: Window,
+  resolveColor: (token: string) => string | null,
+): void {
+  const computed = view.getComputedStyle(el);
+  const pendingWrites: Array<readonly [string, string]> = [];
+
+  for (const prop of COLOR_PROPERTIES) {
+    const raw = computed.getPropertyValue(prop);
+    if (!raw || !hasUnsupportedColorFunction(raw)) continue;
+    const normalized = replaceUnsupportedColors(raw, resolveColor);
+    if (normalized !== raw) {
+      pendingWrites.push([prop, normalized]);
+    } else if (prop === 'box-shadow' || prop === 'text-shadow') {
+      pendingWrites.push([prop, 'none']);
+    }
+  }
+
+  for (const [prop, value] of pendingWrites) {
+    el.style.setProperty(prop, value, 'important');
+  }
+}
+
+/**
+ * Runs inside html2canvas's `onclone` callback to replace modern CSS color functions
+ * (`lab`, `lch`, `oklch`, `oklab`, `color-mix`, `color`) with rgb()/rgba() and enforce
+ * explicit light paper defaults so dark-mode workspace colors never leak into exported PDFs.
+ */
+export function normalizeClonedColorsForPdf(
+  clonedDoc: Document,
+  targetElement?: HTMLElement,
+): void {
+  const view = clonedDoc.defaultView ?? (typeof window !== 'undefined' ? window : null);
+  if (!view) return;
+
+  const rootHtml = clonedDoc.documentElement;
+  const body = clonedDoc.body;
+  rootHtml.style.setProperty('color-scheme', 'light', 'important');
+  rootHtml.style.setProperty('background-color', '#FFFFFF', 'important');
+  rootHtml.style.setProperty('color', '#141413', 'important');
+  if (body) {
+    body.style.setProperty('color-scheme', 'light', 'important');
+    body.style.setProperty('background-color', '#FFFFFF', 'important');
+    body.style.setProperty('color', '#141413', 'important');
+  }
+
+  const captureRoot =
+    targetElement ??
+    clonedDoc.querySelector<HTMLElement>(`[${CAPTURE_ROOT_ATTR}="true"]`) ??
+    body;
+
+  if (!captureRoot) return;
+
+  captureRoot.style.setProperty('background-color', '#FFFFFF', 'important');
+  captureRoot.style.setProperty('color', '#141413', 'important');
+
+  const resolveColor = createCanvasColorResolver(clonedDoc);
+  const visited = new Set<Element>();
+  const queue: Array<HTMLElement | SVGElement> = [];
+
+  const enqueue = (node: Element | null): void => {
+    if (!node || visited.has(node)) return;
+    if (node instanceof view.HTMLElement || node instanceof view.SVGElement) {
+      visited.add(node);
+      queue.push(node);
+    }
+  };
+
+  let ancestor: Element | null = captureRoot;
+  while (ancestor) {
+    enqueue(ancestor);
+    ancestor = ancestor.parentElement;
+  }
+
+  for (const desc of captureRoot.querySelectorAll('*')) {
+    enqueue(desc);
+  }
+
+  for (const el of queue) {
+    normalizeElementStyles(el, view, resolveColor);
+  }
+}
+
 /**
  * Optional one-click PDF file download using lazy-loaded `html2pdf.js`.
  * Note: Native Print produces sharper vector text; this fallback renders via canvas.
@@ -84,6 +296,9 @@ export async function downloadDocumentPdf(
   doc: Pick<DocumentModel, 'documentNumber' | 'client' | 'mode' | 'paperSize'>,
 ): Promise<PdfDownloadResult> {
   const filename = buildPdfFilename(doc);
+  const hadMarker = element.hasAttribute(CAPTURE_ROOT_ATTR);
+  element.setAttribute(CAPTURE_ROOT_ATTR, 'true');
+
   try {
     const mod = await import('html2pdf.js');
     const resolved = (mod.default ?? mod) as Html2PdfFactory;
@@ -103,6 +318,9 @@ export async function downloadDocumentPdf(
           allowTaint: false,
           backgroundColor: '#ffffff',
           logging: false,
+          onclone: (clonedDoc, clonedEl) => {
+            normalizeClonedColorsForPdf(clonedDoc, clonedEl);
+          },
         },
         jsPDF: {
           unit: isLetter ? 'in' : 'mm',
@@ -126,5 +344,9 @@ export async function downloadDocumentPdf(
           ? `${err.message} — use Print → Save as PDF for crisp vector output.`
           : 'Direct PDF download unavailable. Use Print → Save as PDF for crisp vector output.',
     };
+  } finally {
+    if (!hadMarker) {
+      element.removeAttribute(CAPTURE_ROOT_ATTR);
+    }
   }
 }
