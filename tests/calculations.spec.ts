@@ -14,6 +14,7 @@ import {
   parseMajorToMinor,
   parsePercentToBps,
   parseQuantity,
+  rescaleMinorUnits,
   roundDiv,
 } from '../src/utils/calculations';
 
@@ -99,6 +100,18 @@ describe('decimal, currency, and percentage parsing', () => {
     expect(parseQuantity('2.5')).toBe(2.5);
     expect(parseQuantity('1.23456')).toBe(1.2346);
     expect(parseQuantity('-3')).toBe(0);
+  });
+});
+
+describe('rescaleMinorUnits', () => {
+  it('rescales between 2-decimal, 0-decimal, and 3-decimal ISO 4217 currencies', () => {
+    expect(rescaleMinorUnits(15_050, 2, 0)).toBe(151); // 150.50 -> 151 (half-away-from-zero)
+    expect(rescaleMinorUnits(15_049, 2, 0)).toBe(150);
+    expect(rescaleMinorUnits(150, 0, 2)).toBe(15_000);
+    expect(rescaleMinorUnits(1_250, 2, 3)).toBe(12_500);
+    expect(rescaleMinorUnits(1_235, 3, 2)).toBe(124);
+    expect(rescaleMinorUnits(5_000, 2, 2)).toBe(5_000);
+    expect(rescaleMinorUnits(-100, 2, 0)).toBe(0);
   });
 });
 

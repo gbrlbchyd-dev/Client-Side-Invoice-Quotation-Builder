@@ -74,6 +74,19 @@ describe('validateDocumentModel', () => {
     expect(validateDocumentModel({ items: [] }).ok).toBe(false);
     expect(validateDocumentModel({ id: 'x', items: 'bad' }).ok).toBe(false);
   });
+
+  it('clamps extreme imported line-item quantities', () => {
+    const raw = createSampleInvoice(new Date('2026-12-26T00:00:00.000Z'));
+    const first = raw.items[0]!;
+    const mutated = {
+      ...raw,
+      items: [{ ...first, quantity: 1e20 }],
+    };
+    const res = validateDocumentModel(mutated);
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.value.items[0]?.quantity).toBe(1_000_000_000);
+  });
 });
 
 describe('validateBackupPayload & validatePersistedState', () => {
