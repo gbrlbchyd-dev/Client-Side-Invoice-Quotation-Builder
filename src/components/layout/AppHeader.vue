@@ -44,7 +44,7 @@ const themeLabel = computed(() => {
           stroke-linecap="round"
           stroke-linejoin="round"
           class="w-3.5 h-3.5 shrink-0"
-          style="color: var(--text-muted)"
+          style="color: var(--text-secondary)"
         >
           <rect x="3" y="7" width="10" height="6.5" rx="1.25" />
           <path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" />

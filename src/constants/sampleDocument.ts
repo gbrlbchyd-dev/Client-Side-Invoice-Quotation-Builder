@@ -152,7 +152,7 @@ export function createSampleInvoice(now: Date = new Date()): DocumentModel {
     logoDataUrl: null,
     defaultPaymentDetails: {
       methodLabel: 'Bank Transfer / InstaPay',
-      bankOrProvider: 'Sample Commercial Bank',
+      bankOrProvider: 'Ayala Commercial Bank (Sample)',
       accountName: 'Mabuhay Digital Studio',
       accountNumber: '0042-8190-5521',
       routingOrSwift: '',

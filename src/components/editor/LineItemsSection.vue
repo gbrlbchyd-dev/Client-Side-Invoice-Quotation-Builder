@@ -215,7 +215,7 @@ function itemNetFormatted(itemId: string): string {
       <button
         v-if="documentStore.activeDocument.items.length > 0"
         type="button"
-        class="btn-ghost text-xs"
+        class="btn-ghost text-xs font-medium"
         style="color: var(--status-danger)"
         @click="handleClearAll"
       >
@@ -420,7 +420,7 @@ function itemNetFormatted(itemId: string): string {
             </button>
             <button
               type="button"
-              class="btn-ghost text-xs"
+              class="btn-ghost text-xs font-medium"
               style="color: var(--status-danger)"
               :aria-label="`Delete item ${index + 1}`"
               @click="handleRemoveItem(item, index)"

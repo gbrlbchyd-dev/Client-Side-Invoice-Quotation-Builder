@@ -64,11 +64,11 @@ function setPaperSize(size: PaperSize): void {
   >
     <!-- Tight horizontal ledger-header strip for core billing metadata -->
     <div
-      class="grid grid-cols-2 sm:grid-cols-4 border rounded-md overflow-hidden"
+      class="grid grid-cols-2 sm:grid-cols-[minmax(8.5rem,1.25fr)_1fr_1fr_minmax(6.75rem,0.9fr)] border rounded-md overflow-hidden"
       style="border-color: var(--border-hairline); background-color: var(--bg-subtle)"
     >
       <div
-        class="p-3 border-b sm:border-b-0 border-r"
+        class="min-w-0 px-2.5 py-2.5 sm:px-3 sm:py-3 border-b sm:border-b-0 border-r"
         style="border-color: var(--border-hairline); background-color: var(--bg-surface)"
       >
         <label :for="numberId" class="field-label mb-1">
@@ -79,7 +79,7 @@ function setPaperSize(size: PaperSize): void {
           v-model="documentStore.activeDocument.documentNumber"
           type="text"
           required
-          class="field-input tabular-data border-0 p-0 min-h-7 bg-transparent rounded-none focus-visible:shadow-none focus-visible:outline-[1.5px] focus-visible:outline-[var(--accent-active)] focus-visible:outline-offset-2 focus-visible:rounded-sm"
+          class="field-input tabular-data w-full min-w-0 border-0 p-0 min-h-7 bg-transparent rounded-none focus-visible:shadow-none focus-visible:outline-[1.5px] focus-visible:outline-[var(--accent-active)] focus-visible:outline-offset-2 focus-visible:rounded-sm"
           :data-error="numberErrId"
           placeholder="INV-0001"
         />
@@ -87,7 +87,7 @@ function setPaperSize(size: PaperSize): void {
       </div>
 
       <div
-        class="p-3 border-b sm:border-b-0 sm:border-r"
+        class="min-w-0 px-2.5 py-2.5 sm:px-3 sm:py-3 border-b sm:border-b-0 sm:border-r"
         style="border-color: var(--border-hairline); background-color: var(--bg-surface)"
       >
         <label :for="issueDateId" class="field-label mb-1">Issue Date</label>
@@ -96,13 +96,13 @@ function setPaperSize(size: PaperSize): void {
           :value="documentStore.activeDocument.issueDate"
           type="date"
           required
-          class="field-input tabular-data border-0 p-0 min-h-7 bg-transparent rounded-none text-[0.8125rem] focus-visible:shadow-none focus-visible:outline-[1.5px] focus-visible:outline-[var(--accent-active)] focus-visible:outline-offset-2 focus-visible:rounded-sm"
+          class="field-input tabular-data w-full min-w-0 border-0 p-0 min-h-7 bg-transparent rounded-none text-[0.8125rem] focus-visible:shadow-none focus-visible:outline-[1.5px] focus-visible:outline-[var(--accent-active)] focus-visible:outline-offset-2 focus-visible:rounded-sm"
           @input="onIssueDateChange"
         />
       </div>
 
       <div
-        class="p-3 border-r"
+        class="min-w-0 px-2.5 py-2.5 sm:px-3 sm:py-3 border-r"
         style="border-color: var(--border-hairline); background-color: var(--bg-surface)"
       >
         <label :for="dueDateId" class="field-label mb-1">{{ documentStore.dateFieldLabel }}</label>
@@ -111,17 +111,17 @@ function setPaperSize(size: PaperSize): void {
           :value="documentStore.activeDocument.dueOrValidityDate"
           type="date"
           required
-          class="field-input tabular-data border-0 p-0 min-h-7 bg-transparent rounded-none text-[0.8125rem] focus-visible:shadow-none focus-visible:outline-[1.5px] focus-visible:outline-[var(--accent-active)] focus-visible:outline-offset-2 focus-visible:rounded-sm"
+          class="field-input tabular-data w-full min-w-0 border-0 p-0 min-h-7 bg-transparent rounded-none text-[0.8125rem] focus-visible:shadow-none focus-visible:outline-[1.5px] focus-visible:outline-[var(--accent-active)] focus-visible:outline-offset-2 focus-visible:rounded-sm"
           @input="onDueDateChange"
         />
       </div>
 
-      <div class="p-3" style="background-color: var(--bg-surface)">
+      <div class="min-w-0 px-2.5 py-2.5 sm:px-3 sm:py-3" style="background-color: var(--bg-surface)">
         <label :for="currencyId" class="field-label mb-1">Currency</label>
         <select
           :id="currencyId"
           :value="documentStore.activeDocument.currencyCode"
-          class="field-input tabular-data border-0 p-0 min-h-7 bg-transparent rounded-none cursor-pointer focus-visible:shadow-none focus-visible:outline-[1.5px] focus-visible:outline-[var(--accent-active)] focus-visible:outline-offset-2 focus-visible:rounded-sm"
+          class="field-input tabular-data w-full min-w-0 border-0 p-0 min-h-7 bg-transparent rounded-none cursor-pointer focus-visible:shadow-none focus-visible:outline-[1.5px] focus-visible:outline-[var(--accent-active)] focus-visible:outline-offset-2 focus-visible:rounded-sm"
           @change="onCurrencyChange"
         >
           <option v-for="curr in CURRENCY_LIST" :key="curr.code" :value="curr.code">
