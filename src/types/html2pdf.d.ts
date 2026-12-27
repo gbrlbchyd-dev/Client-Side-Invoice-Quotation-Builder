@@ -6,6 +6,7 @@ declare module 'html2pdf.js' {
     html2canvas?: {
       scale?: number;
       useCORS?: boolean;
+      allowTaint?: boolean;
       backgroundColor?: string;
       logging?: boolean;
     };
