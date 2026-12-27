@@ -311,6 +311,96 @@ describe('calculateTotals', () => {
     expect(totals.shippingMinor).toBe(0);
     expect(totals.grandTotalMinor).toBe(10_000);
   });
+
+  it('extracts inclusive tax on 0-decimal currencies (JPY) and preserves base + tax === discountedSubtotal', () => {
+    const items: LineItem[] = [
+      { id: '1', description: 'Workshop', quantity: 1, unitPriceMinor: 11_000 }, // ¥11,000 incl. 10%
+    ];
+    const exact = calculateTotals(items, {
+      ...basePricing,
+      taxRateBps: 1000,
+      taxMode: 'inclusive',
+    });
+    expect(exact.taxMinor).toBe(1_000);
+    expect(exact.taxableBaseMinor).toBe(10_000);
+    expect(exact.taxableBaseMinor + exact.taxMinor).toBe(exact.discountedSubtotalMinor);
+
+    const rounded = calculateTotals(
+      [{ id: '2', description: 'Merch', quantity: 1, unitPriceMinor: 1_000 }],
+      { ...basePricing, taxRateBps: 800, taxMode: 'inclusive' },
+    );
+    expect(rounded.taxMinor).toBe(74); // 1000 * 800 / 10800 = 74.07 -> 74
+    expect(rounded.taxableBaseMinor).toBe(926);
+    expect(rounded.taxableBaseMinor + rounded.taxMinor).toBe(rounded.discountedSubtotalMinor);
+  });
+
+  it('rounds fractional quantities at exact .5 minor-unit boundaries half-away-from-zero', () => {
+    const line = calculateLineItem({
+      id: 'frac',
+      description: 'Advisory',
+      quantity: 1.5,
+      unitPriceMinor: 333, // 1.5 * 333 = 499.5 -> 500
+    });
+    expect(line.grossMinor).toBe(500);
+    expect(line.netMinor).toBe(500);
+  });
+
+  it('clamps >100% percentage discounts and >100% tax rates safely', () => {
+    const line = calculateLineItem({
+      id: 'pct-clamp',
+      description: 'Promo',
+      quantity: 2,
+      unitPriceMinor: 1_000,
+      discountType: 'percentage',
+      discountValue: 15_000, // 150% -> clamped to 100%
+    });
+    expect(line.discountMinor).toBe(2_000);
+    expect(line.netMinor).toBe(0);
+
+    const totals = calculateTotals(
+      [{ id: 'a', description: 'Item', quantity: 1, unitPriceMinor: 10_000 }],
+      {
+        ...basePricing,
+        globalDiscountType: 'percentage',
+        globalDiscountValue: 12_000, // 120% -> clamped to 100%
+        taxRateBps: 15_000, // 150% -> clamped to 100%
+      },
+    );
+    expect(totals.globalDiscountMinor).toBe(10_000);
+    expect(totals.discountedSubtotalMinor).toBe(0);
+    expect(totals.taxMinor).toBe(0);
+
+    const maxTaxTotals = calculateTotals(
+      [{ id: 'b', description: 'Item', quantity: 1, unitPriceMinor: 10_000 }],
+      { ...basePricing, taxRateBps: 15_000, taxMode: 'exclusive' },
+    );
+    expect(maxTaxTotals.taxMinor).toBe(10_000);
+    expect(maxTaxTotals.grandTotalMinor).toBe(20_000);
+  });
+
+  it('clamps negative and NaN numeric fields to zero in totals', () => {
+    const totals = calculateTotals(
+      [
+        {
+          id: 'bad',
+          description: 'Malformed',
+          quantity: -2,
+          unitPriceMinor: Number.NaN,
+          discountType: 'fixed',
+          discountValue: -500,
+        },
+      ],
+      {
+        ...basePricing,
+        shippingMinor: -100,
+        taxRateBps: Number.NaN,
+      },
+    );
+    expect(totals.grossSubtotalMinor).toBe(0);
+    expect(totals.shippingMinor).toBe(0);
+    expect(totals.taxMinor).toBe(0);
+    expect(totals.grandTotalMinor).toBe(0);
+  });
 });
 
 describe('ISO 8601 date math and sequential numbering', () => {

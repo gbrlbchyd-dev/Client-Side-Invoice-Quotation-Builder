@@ -61,6 +61,14 @@ function readOptionalString(obj: Record<string, unknown>, key: string, maxLen = 
   return val.slice(0, maxLen);
 }
 
+function readIsoTimestamp(obj: Record<string, unknown>, key: string, fallback: string): string {
+  const val = obj[key];
+  if (typeof val !== 'string') return fallback;
+  const trimmed = val.trim().slice(0, 64);
+  if (!trimmed || Number.isNaN(Date.parse(trimmed))) return fallback;
+  return trimmed;
+}
+
 function readNonNegativeInt(obj: Record<string, unknown>, key: string, fallback = 0, max = Number.MAX_SAFE_INTEGER): number {
   const val = obj[key];
   if (typeof val !== 'number' || !Number.isFinite(val) || val < 0) return fallback;
@@ -173,8 +181,8 @@ function validateSavedClient(raw: unknown): ValidationResult<SavedClient> {
     value: {
       id,
       ...sanitizeClientInfo(raw),
-      createdAt: readString(raw, 'createdAt', nowIso, 64),
-      updatedAt: readString(raw, 'updatedAt', nowIso, 64),
+      createdAt: readIsoTimestamp(raw, 'createdAt', nowIso),
+      updatedAt: readIsoTimestamp(raw, 'updatedAt', nowIso),
     },
   };
 }
@@ -301,8 +309,8 @@ export function validateDocumentModel(raw: unknown): ValidationResult<DocumentMo
       disclosure: sanitizeDisclosure(raw['disclosure']),
       convertedFromId: readOptionalString(raw, 'convertedFromId', 120),
       isSample: readBoolean(raw, 'isSample', false),
-      createdAt: readString(raw, 'createdAt', nowIso, 64),
-      updatedAt: readString(raw, 'updatedAt', nowIso, 64),
+      createdAt: readIsoTimestamp(raw, 'createdAt', nowIso),
+      updatedAt: readIsoTimestamp(raw, 'updatedAt', nowIso),
     },
   };
 }
@@ -344,9 +352,14 @@ export function validatePersistedState(raw: unknown): ValidationResult<Persisted
     return { ok: false, error: 'Drafts list must be an array (max 500 entries).' };
   }
   const drafts: DocumentModel[] = [];
+  const seenDraftIds = new Set<string>();
   for (const draftRaw of raw['drafts']) {
     const draftRes = validateDocumentModel(draftRaw);
     if (!draftRes.ok) return { ok: false, error: `Invalid draft: ${draftRes.error}` };
+    if (seenDraftIds.has(draftRes.value.id)) {
+      return { ok: false, error: `Duplicate draft id "${draftRes.value.id}" found in backup.` };
+    }
+    seenDraftIds.add(draftRes.value.id);
     drafts.push(draftRes.value);
   }
 
@@ -354,19 +367,25 @@ export function validatePersistedState(raw: unknown): ValidationResult<Persisted
     return { ok: false, error: 'Saved clients list must be an array (max 500 entries).' };
   }
   const savedClients: SavedClient[] = [];
+  const seenClientIds = new Set<string>();
   for (const clientRaw of raw['savedClients']) {
     const clientRes = validateSavedClient(clientRaw);
     if (!clientRes.ok) return { ok: false, error: `Invalid saved client: ${clientRes.error}` };
+    if (seenClientIds.has(clientRes.value.id)) {
+      return { ok: false, error: `Duplicate saved client id "${clientRes.value.id}" found in backup.` };
+    }
+    seenClientIds.add(clientRes.value.id);
     savedClients.push(clientRes.value);
   }
 
+  const nowIso = new Date().toISOString();
   const activeDocumentId = readString(raw, 'activeDocumentId', activeRes.value.id, 120) || activeRes.value.id;
 
   return {
     ok: true,
     value: {
       schemaVersion: CURRENT_SCHEMA_VERSION,
-      updatedAt: readString(raw, 'updatedAt', new Date().toISOString(), 64),
+      updatedAt: readIsoTimestamp(raw, 'updatedAt', nowIso),
       counters: sanitizeCounters(raw['counters']),
       activeDocumentId,
       activeDocument: activeRes.value,
@@ -407,7 +426,7 @@ export function validateBackupPayload(raw: unknown): ValidationResult<BackupPayl
     value: {
       app: BACKUP_APP_ID,
       schemaVersion: CURRENT_SCHEMA_VERSION,
-      exportedAt: readString(raw, 'exportedAt', new Date().toISOString(), 64),
+      exportedAt: readIsoTimestamp(raw, 'exportedAt', new Date().toISOString()),
       data: dataRes.value,
     },
   };
