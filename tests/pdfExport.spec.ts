@@ -85,4 +85,15 @@ describe('modern CSS color normalization helpers', () => {
 
     expect(replaceUnsupportedColors('rgb(20, 20, 19)', resolver)).toBe('rgb(20, 20, 19)');
   });
+
+  it('preserves unresolved tokens for fallback detection and handles malformed strings safely', () => {
+    const partialResolver = (token: string) =>
+      token === 'lab(50% 20 -30)' ? 'rgb(120, 120, 120)' : null;
+
+    const mixed = replaceUnsupportedColors('lab(50% 20 -30) oklch(0.99 0.3 120)', partialResolver);
+    expect(mixed).toBe('rgb(120, 120, 120) oklch(0.99 0.3 120)');
+    expect(hasUnsupportedColorFunction(mixed)).toBe(true);
+
+    expect(replaceUnsupportedColors('lab(50% 20', partialResolver)).toBe('lab(50% 20');
+  });
 });
