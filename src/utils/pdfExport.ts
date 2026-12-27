@@ -90,6 +90,8 @@ const COLOR_PROPERTIES: readonly string[] = [
   'column-rule-color',
   'caret-color',
   'accent-color',
+  '-webkit-text-stroke-color',
+  '-webkit-text-fill-color',
   'fill',
   'stroke',
   'box-shadow',
@@ -154,7 +156,8 @@ export function replaceUnsupportedColors(
 }
 
 function createCanvasColorResolver(doc: Document): (token: string) => string | null {
-  const canvas = doc.createElement('canvas');
+  const hostDoc = typeof document !== 'undefined' ? document : doc;
+  const canvas = hostDoc.createElement('canvas');
   canvas.width = 1;
   canvas.height = 1;
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
@@ -215,10 +218,14 @@ function normalizeElementStyles(
     const raw = computed.getPropertyValue(prop);
     if (!raw || !hasUnsupportedColorFunction(raw)) continue;
     const normalized = replaceUnsupportedColors(raw, resolveColor);
-    if (normalized !== raw) {
+    if (normalized !== raw && !hasUnsupportedColorFunction(normalized)) {
       pendingWrites.push([prop, normalized]);
-    } else if (prop === 'box-shadow' || prop === 'text-shadow') {
+    } else if (prop === 'box-shadow' || prop === 'text-shadow' || prop === 'background-image') {
       pendingWrites.push([prop, 'none']);
+    } else if (prop === 'color' || prop === '-webkit-text-fill-color' || prop === 'caret-color') {
+      pendingWrites.push([prop, '#141413']);
+    } else {
+      pendingWrites.push([prop, 'rgba(0, 0, 0, 0)']);
     }
   }
 
@@ -241,6 +248,7 @@ export function normalizeClonedColorsForPdf(
 
   const rootHtml = clonedDoc.documentElement;
   const body = clonedDoc.body;
+  rootHtml.dataset.theme = 'light';
   rootHtml.style.setProperty('color-scheme', 'light', 'important');
   rootHtml.style.setProperty('background-color', '#FFFFFF', 'important');
   rootHtml.style.setProperty('color', '#141413', 'important');
@@ -250,15 +258,17 @@ export function normalizeClonedColorsForPdf(
     body.style.setProperty('color', '#141413', 'important');
   }
 
-  const captureRoot =
-    targetElement ??
-    clonedDoc.querySelector<HTMLElement>(`[${CAPTURE_ROOT_ATTR}="true"]`) ??
-    body;
+  const markedSheet = clonedDoc.querySelector<HTMLElement>(`[${CAPTURE_ROOT_ATTR}="true"]`);
+  const captureRoot = targetElement ?? markedSheet ?? body;
 
   if (!captureRoot) return;
 
-  captureRoot.style.setProperty('background-color', '#FFFFFF', 'important');
-  captureRoot.style.setProperty('color', '#141413', 'important');
+  const sheetEl = markedSheet ?? captureRoot;
+  sheetEl.style.setProperty('background-color', '#FFFFFF', 'important');
+  sheetEl.style.setProperty('color', '#141413', 'important');
+  sheetEl.style.setProperty('box-shadow', 'none', 'important');
+  sheetEl.style.setProperty('border', 'none', 'important');
+  sheetEl.style.setProperty('border-radius', '0', 'important');
 
   const resolveColor = createCanvasColorResolver(clonedDoc);
   const visited = new Set<Element>();
