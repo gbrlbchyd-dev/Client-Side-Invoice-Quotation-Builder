@@ -68,7 +68,7 @@ function removeLogo(): void {
 
     <button
       type="button"
-      class="w-16 h-16 rounded-md border flex flex-col items-center justify-center p-1 cursor-pointer transition-colors overflow-hidden"
+      class="w-16 h-16 rounded-sm border flex flex-col items-center justify-center p-1.5 cursor-pointer transition-colors overflow-hidden"
       :class="props.modelValue ? 'border-solid' : 'border-dashed'"
       :style="
         isDragging
@@ -99,7 +99,7 @@ function removeLogo(): void {
         v-if="props.modelValue"
         :src="props.modelValue"
         alt="Business logo"
-        class="max-w-full max-h-full object-contain"
+        class="w-full h-full object-contain"
       />
       <template v-else>
         <svg
